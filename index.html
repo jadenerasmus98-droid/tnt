@@ -79,29 +79,28 @@ function routes(s){var st=String(s||'').split('\n').map(function(l){return l.tri
   out.push({u:'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+e(d)+'&origin='+e(o)+(w.length?'&waypoints='+w.map(e).join('%7C'):''),a:i+1,b:i+ch.length});o=d}return out}
 function extractDeliveryAddresses(raw){
  var lines=String(raw||'').split(/\r?\n/),out=[],seen={};
- function clean(v){return String(v||'').replace(/\\*|_/g,'').replace(/^Map:\\s*/i,'').replace(/\\s*\\([^)]*\\)/g,'').replace(/\\s*[–—-]\\s*(?:Nic[oó]l|[A-Z][a-z]+)\\b.*$/,'').trim().replace(/[.\\s]+$/,'')}
+ function clean(v){return String(v||'').replace(/\*|_/g,'').replace(/^Map:\s*/i,'').replace(/\s*\([^)]*\)/g,'').replace(/\s*[–—-]\s*(?:Nic[oó]l|[A-Z][a-z]+)\b.*$/,'').trim().replace(/[.\s]+$/,'')}
  function add(v,area){
-  v=clean(v);if(!v||/^https?:/i.test(v)||/^#?\\d+$/.test(v))return;
-  if(!/\\b(?:road|rd|street|st|avenue|ave|drive|dr|close|crescent|lane|way|boulevard|blvd|estate|mews|terrace|place|park|jardine)\\b/i.test(v)&&!/^\\d+\\s+\\S+/.test(v))return;
+  v=clean(v);if(!v||/^https?:/i.test(v)||/^#?\d+$/.test(v))return;
+  if(!/\b(?:road|rd|street|st|avenue|ave|drive|dr|close|crescent|lane|way|boulevard|blvd|estate|mews|terrace|place|park|jardine)\b/i.test(v)&&!/^\d+\s+\S+/.test(v))return;
   if(!/Cape Town/i.test(v))v+=', '+(area?area+', ':'')+'Cape Town';
-  var key=v.toLowerCase().replace(/\\s+/g,' ');if(!seen[key]){seen[key]=1;out.push(v)}
+  var key=v.toLowerCase().replace(/\s+/g,' ');if(!seen[key]){seen[key]=1;out.push(v)}
  }
  var area='';
  lines.forEach(function(line){
-  var t=line.replace(/\\*/g,'').trim();if(!t)return;
-  var head=t.match(/^\\s*\\d+\\.\\s*(.*)$/);
+  var t=line.replace(/\*/g,'').trim();if(!t)return;
+  var head=t.match(/^\s*\d+\.\s*(.*)$/);
   if(head){
    var parts=head[1].split('·').map(function(x){return x.trim()});
    area=parts.length>1?clean(parts[1]):area;
-   var candidates=parts.slice(2);
-   candidates.forEach(function(p){add(p,area)});
+   parts.slice(2).forEach(function(p){add(p,area)});
    return;
   }
   if(/^Map:/i.test(t)){
-   var mm=t.match(/[?&]query=([^\\s]+)/i);if(mm){try{add(decodeURIComponent(mm[1].replace(/\\+/g,' ')),area)}catch(e){add(mm[1],area)}}return;
+   var mm=t.match(/[?&]query=([^\s]+)/i);if(mm){try{add(decodeURIComponent(mm[1].replace(/\+/g,' ')),area)}catch(e){add(mm[1],area)}}return;
   }
   var p=t.split('·').map(function(x){return x.trim()});
-  if(p.length>=3){p.slice(2).forEach(function(x){add(x,area)});return}
+  if(p.length>=3)p.slice(2).forEach(function(x){add(x,area)});
  });
  return out
 }
