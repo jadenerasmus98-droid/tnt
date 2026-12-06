@@ -78,22 +78,30 @@ function routes(s){var st=String(s||'').split('\n').map(function(l){return l.tri
  for(var i=0;i<st.length;i+=10){var ch=st.slice(i,i+10),d=ch[ch.length-1],w=ch.slice(0,-1);
   out.push({u:'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+e(d)+'&origin='+e(o)+(w.length?'&waypoints='+w.map(e).join('%7C'):''),a:i+1,b:i+ch.length});o=d}return out}
 function extractDeliveryAddresses(raw){
- var lines=String(raw||'').split(/\r?\n/),blocks=[],cur=null;
- lines.forEach(function(line){var m=line.match(/^\s*\d+\.\s*/);if(m){if(cur)blocks.push(cur);cur=[line.replace(/^\s*\d+\.\s*/, '')]}else if(cur){if(/^\s*(RUN\s+\d+|Back at the shop|━━━━━━━━)/i.test(line)){blocks.push(cur);cur=null}else cur.push(line.trim())}});
- if(cur)blocks.push(cur);
- var out=[];
- blocks.forEach(function(b){
-  var head=b[0]||'',parts=head.split('·').map(function(x){return x.trim()}),area=parts.length>1?parts[1]:'';
-  var addr='';
-  for(var j=1;j<b.length;j++){
-   var l=b[j],p=l.split('·').map(function(x){return x.trim()});
-   if(p.length>=3&&/\d/.test(p[1])){addr=p.slice(2).join(' · ');break}
+ var lines=String(raw||'').split(/\r?\n/),out=[],seen={};
+ function clean(v){return String(v||'').replace(/\\*|_/g,'').replace(/^Map:\\s*/i,'').replace(/\\s*\\([^)]*\\)/g,'').replace(/\\s*[–—-]\\s*(?:Nic[oó]l|[A-Z][a-z]+)\\b.*$/,'').trim().replace(/[.\\s]+$/,'')}
+ function add(v,area){
+  v=clean(v);if(!v||/^https?:/i.test(v)||/^#?\\d+$/.test(v))return;
+  if(!/\\b(?:road|rd|street|st|avenue|ave|drive|dr|close|crescent|lane|way|boulevard|blvd|estate|mews|terrace|place|park|jardine)\\b/i.test(v)&&!/^\\d+\\s+\\S+/.test(v))return;
+  if(!/Cape Town/i.test(v))v+=', '+(area?area+', ':'')+'Cape Town';
+  var key=v.toLowerCase().replace(/\\s+/g,' ');if(!seen[key]){seen[key]=1;out.push(v)}
+ }
+ var area='';
+ lines.forEach(function(line){
+  var t=line.replace(/\\*/g,'').trim();if(!t)return;
+  var head=t.match(/^\\s*\\d+\\.\\s*(.*)$/);
+  if(head){
+   var parts=head[1].split('·').map(function(x){return x.trim()});
+   area=parts.length>1?clean(parts[1]):area;
+   var candidates=parts.slice(2);
+   candidates.forEach(function(p){add(p,area)});
+   return;
   }
-  if(!addr){
-   for(var k=0;k<b.length;k++){var mm=b[k].match(/(?:https?:\/\/)?(?:www\.)?google\.com\/maps\/search\/[^\s]*[?&]query=([^\s]+)/i);if(mm){try{addr=decodeURIComponent(mm[1].replace(/\+/g,' '))}catch(e){addr=mm[1]}break}}
+  if(/^Map:/i.test(t)){
+   var mm=t.match(/[?&]query=([^\\s]+)/i);if(mm){try{add(decodeURIComponent(mm[1].replace(/\\+/g,' ')),area)}catch(e){add(mm[1],area)}}return;
   }
-  addr=addr.replace(/\s*\([^)]*\)/g,'').replace(/\.\s+.*$/,'').replace(/^Map:\s*/i,'').trim();
-  if(addr){if(!/Cape Town/i.test(addr))addr+=', '+(area?area+', ':'')+'Cape Town';if(out.indexOf(addr)<0)out.push(addr)}
+  var p=t.split('·').map(function(x){return x.trim()});
+  if(p.length>=3){p.slice(2).forEach(function(x){add(x,area)});return}
  });
  return out
 }
