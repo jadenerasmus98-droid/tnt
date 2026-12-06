@@ -79,28 +79,37 @@ function routes(s){var st=String(s||'').split('\n').map(function(l){return l.tri
   out.push({u:'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+e(d)+'&origin='+e(o)+(w.length?'&waypoints='+w.map(e).join('%7C'):''),a:i+1,b:i+ch.length});o=d}return out}
 function extractDeliveryAddresses(raw){
  var lines=String(raw||'').split(/\r?\n/),out=[],seen={};
- function clean(v){return String(v||'').replace(/\*|_/g,'').replace(/^Map:\s*/i,'').replace(/\s*\([^)]*\)/g,'').replace(/\s*[–—-]\s*(?:Nic[oó]l|[A-Z][a-z]+)\b.*$/,'').trim().replace(/[.\s]+$/,'')}
- function add(v,area){
-  v=clean(v);if(!v||/^https?:/i.test(v)||/^#?\d+$/.test(v))return;
-  if(!/\b(?:road|rd|street|st|avenue|ave|drive|dr|close|crescent|lane|way|boulevard|blvd|estate|mews|terrace|place|park|jardine)\b/i.test(v)&&!/^\d+\s+\S+/.test(v))return;
-  if(!/Cape Town/i.test(v))v+=', '+(area?area+', ':'')+'Cape Town';
-  var key=v.toLowerCase().replace(/\s+/g,' ');if(!seen[key]){seen[key]=1;out.push(v)}
+ function tidy(v){
+  return String(v||'').replace(/\*/g,'').replace(/_/g,'').replace(/^.*?\b(?:address|deliver(?:y)? to|location)\s*:\s*/i,'').replace(/\s*\([^)]*\)/g,'').replace(/\s*[–—-]\s*(?:call\b|client\b|deliver\b|after\b|before\b|Nic[oó]l\b|[A-Z][a-z]+\s+\d{3,})[\s\S]*$/i,'').replace(/\.\s+(?:Gate|Client|Please|Call|Deliver|Ordered by)\b[\s\S]*$/i,'').replace(/[.\s]+$/,'').trim()
  }
- var area='';
+ function add(v,area){
+  v=tidy(v).replace(/^[-•\d.)\s]+/,'').trim();
+  if(!v||/^https?:/i.test(v)||/^\d{7,}$/.test(v))return;
+  if(!/Cape Town/i.test(v))v+=', '+(area?area+', ':'')+'Cape Town';
+  var k=v.toLowerCase().replace(/[.,]/g,'').replace(/\s+/g,' ').trim();
+  if(!seen[k]){seen[k]=1;out.push(v)}
+ }
+ function decodeMap(line){
+  var re=/https?:\/\/(?:www\.)?google\.[^/\s]+\/maps\/(?:search|place)\/?[^\s]*/ig,m;
+  while((m=re.exec(line))!==null){var q=m[0].match(/[?&](?:query|q)=([^&\s]+)/i);if(q){try{add(decodeURIComponent(q[1].replace(/\+/g,' ')),'')}catch(e){add(q[1],'')}}}
+ }
  lines.forEach(function(line){
-  var t=line.replace(/\*/g,'').trim();if(!t)return;
-  var head=t.match(/^\s*\d+\.\s*(.*)$/);
-  if(head){
-   var parts=head[1].split('·').map(function(x){return x.trim()});
-   area=parts.length>1&&!/^#?\\d+$/.test(parts[1])&&!/^~?\\d{1,2}:\\d{2}/.test(parts[1])?clean(parts[1]):'';
-   parts.slice(2).forEach(function(p){add(p,area)});
-   return;
-  }
-  if(/^Map:/i.test(t)){
-   var mm=t.match(/[?&]query=([^\s]+)/i);if(mm){try{add(decodeURIComponent(mm[1].replace(/\+/g,' ')),area)}catch(e){add(mm[1],area)}}return;
-  }
-  var p=t.split('·').map(function(x){return x.trim()});
-  if(p.length>=3)p.slice(2).forEach(function(x){add(x,area)});
+  var t=line.replace(/https?:\/\/\S+/g,' ').trim();if(!t)return;
+  decodeMap(line);
+  var chunks=t.split(/[·|;]/).map(function(x){return x.trim()}).filter(Boolean);
+  var area='';
+  chunks.forEach(function(c){
+   c=c.replace(/^\s*\d+\.\s*/,'').replace(/^~?\d{1,2}:\d{2}\s*/,'').replace(/^#?\d{4,}\s*/,'').trim();
+   if(/^\d{1,2}:\d{2}$/.test(c)||/^#?\d{4,}$/.test(c)||/^\d{3}[\s-]\d{3}[\s-]\d{4,}$/.test(c))return;
+   var m,found=false;
+   var street=/\b\d{1,5}[A-Z]?\s+(?:[A-Z0-9][\w.'’/-]*\s+){0,6}(?:Road|Rd|Street|St|Avenue|Ave|Drive|Dr|Close|Crescent|Lane|Way|Boulevard|Blvd|Mews|Terrace|Place|Parade|Circle|Court|Gardens|Highway|Hwy)\b(?:,\s*[^|;]+)?/ig;
+   while((m=street.exec(c))!==null){add(m[0],area);found=true}
+   var noSuffix=/\b\d{1,5}[A-Z]?\s+[A-Z][\w.'’/-]+(?:(?:\s+[A-Z][\w.'’/-]+){0,2})(?:,\s*[A-Z][\w.'’/-]+(?:\s+[A-Z][\w.'’/-]+){0,2}){0,2}/g;
+   while((m=noSuffix.exec(c))!==null){if(!/^\d{4,}/.test(m[0])){add(m[0],area);found=true}}
+   var estate=/\b[A-Z][\w.'’/-]+(?:\s+[A-Z][\w.'’/-]+){0,3}\s+(?:Estate|Mews|Gardens|Park)\b(?:,\s*[A-Z][\w.'’/-]+(?:\s+[A-Z][\w.'’/-]+){0,2})?/g;
+   while((m=estate.exec(c))!==null){add(m[0],area);found=true}
+   if(!found&&/^(?:[A-Z][\w.'’/-]+\s+){1,5}(?:Estate|Mews|Gardens|Park)(?:,\s*[A-Z][\w.'’/-]+){0,2}$/i.test(c))add(c,area);
+  });
  });
  return out
 }
