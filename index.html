@@ -199,65 +199,40 @@ function invoiceMarkup(o){var wd=weekDays(o),w=wk(o),s=S.s,c=cinfo(),m=cl==='m',
 function invoice(){var wd=weekDays(off),s=S.s,m=cl==='m';
  return hd('Invoice',inum(off))+'<div class="seg"><button class="'+(m?'a':'')+'" onclick="cl=\'m\';render()">Malcolm</button><button class="'+(m?'':'a')+'" onclick="cl=\'a\';render()">Adene’s</button></div>'+
  '<div class="seg" style="background:none;justify-content:space-between;align-items:center"><button class="gh" style="flex:none;width:48px" onclick="off--;render()">‹</button><b>'+fd(wd[0])+' – '+fd(wd[6])+'</b><button class="gh" style="flex:none;width:48px" onclick="off=Math.min(0,off+1);render()">›</button></div>'+
- invoiceMarkup(off)+'<div class="sec">Ready to send</div><div class="card pad"><div class="mut" style="margin-bottom:10px">Preview your PDF here, then return to this screen or share/save it from the iPhone menu.</div><button class="ok w" onclick="previewInvoicePdf()">Preview A4 Invoice</button><button class="w" style="margin-top:8px" onclick="pdfInv()">Download / Share A4 PDF</button><div class="yn" style="margin-top:8px"><button onclick="copyWa()">Copy WhatsApp message</button><button onclick="sendMail()">Email message</button></div></div>'}
-function pdfSafe(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,' ').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)')}
-function makeInvoicePdf(o){var wd=weekDays(o===undefined?off:o),w=wk(o===undefined?off:o),s=S.s,c=cinfo(),m=cl==='m',parts=[],y=790;
- function txt(x,yy,size,font,color,value){parts.push('BT /'+font+' '+size+' Tf '+color+' rg 1 0 0 1 '+x+' '+yy+' Tm ('+pdfSafe(value)+') Tj ET')}
- function rect(x,yy,ww,hh,color){parts.push(color+' rg '+x+' '+yy+' '+ww+' '+hh+' re f')}
- function line(x1,y1,x2,y2,color,width){parts.push(color+' RG '+width+' w '+x1+' '+y1+' m '+x2+' '+y2+' l S')}
- function wrap(value,max){var words=String(value||'').split(/\\s+/),out=[],lineText='';words.forEach(function(word){var next=lineText?lineText+' '+word:word;if(next.length>max&&lineText){out.push(lineText);lineText=word}else lineText=next});if(lineText)out.push(lineText);return out}
- rect(0,0,595,842,'1 1 1');
- rect(0,842-9,595,9,'0.055 0.325 0.71');
- txt(44,790,25,'F2','0.055 0.325 0.71','TNT');
- txt(44,773,8,'F2','0.16 0.19 0.24','TOP NOTCH TRANSPORT');
- txt(44,760,8,'F1','0.35 0.39 0.45','Connecting People. Moving Business.');
- txt(414,790,9,'F2','0.35 0.39 0.45','WEEKLY BILLING');
- txt(414,764,25,'F2','0.055 0.325 0.71','INVOICE');
- txt(414,747,9,'F2','0.16 0.19 0.24',inum(o===undefined?off:o));
- line(44,730,551,730,'0.055 0.325 0.71',2.5);
- txt(44,705,7,'F2','0.43 0.47 0.53','INVOICE FROM');
- txt(44,687,12,'F2','0.10 0.13 0.18',s.name||'Jaden Erasmus');
- var fromLines=[s.addr,s.email,s.phone].filter(Boolean).flatMap(function(v){return wrap(v,48)});fromLines.slice(0,3).forEach(function(v,i){txt(44,671-i*13,8,'F1','0.35 0.39 0.45',v)});
- txt(355,705,7,'F2','0.43 0.47 0.53','INVOICE DATE');
- txt(355,687,9,'F2','0.10 0.13 0.18',new Date().toLocaleDateString('en-ZA',{day:'2-digit',month:'short',year:'numeric'}));
- txt(355,664,7,'F2','0.43 0.47 0.53','SERVICE PERIOD');
- txt(355,647,9,'F2','0.10 0.13 0.18',fd(wd[0])+' - '+fd(wd[6]));
- rect(44,590,507,38,'0.95 0.97 0.99');
- txt(56,613,7,'F2','0.43 0.47 0.53','BILL TO');
- txt(56,597,11,'F2','0.10 0.13 0.18',c.to||c.n);
- if(c.mail)txt(330,597,8,'F1','0.35 0.39 0.45',c.mail);
- rect(44,552,507,25,'0.055 0.325 0.71');
- txt(55,562,7,'F2','1 1 1','DESCRIPTION');
- if(m){txt(340,562,7,'F2','1 1 1','QUANTITY');txt(420,562,7,'F2','1 1 1','RATE')}
- else{txt(285,562,7,'F2','1 1 1','DROPS');txt(345,562,7,'F2','1 1 1','DISTANCE');txt(430,562,7,'F2','1 1 1','RATE')}
- txt(505,562,7,'F2','1 1 1','AMOUNT');
- var rowY=531,any=false;
- wd.forEach(function(d){var x=S.days[key(d)]||{},t=tripCount(x),drops=cnt(x.drops),km=+x.km||0,amount=m?t*(+s.trip||0):km*(+s.km||0),has=m?t>0:(drops>0||km>0);if(!has)return;any=true;if((rowY-24)<180)return;
- if(Math.floor((531-rowY)/25)%2===1)rect(44,rowY-7,507,24,'0.97 0.98 0.99');
- txt(55,rowY,8,'F2','0.10 0.13 0.18',fd(d));txt(55,rowY-11,7,'F1','0.43 0.47 0.53',m?'Transport services':'Delivery services');
- if(m){txt(340,rowY,8,'F1','0.16 0.19 0.24',String(t)+' trips');txt(420,rowY,8,'F1','0.16 0.19 0.24',R(s.trip))}
- else{txt(285,rowY,8,'F1','0.16 0.19 0.24',String(drops));txt(345,rowY,8,'F1','0.16 0.19 0.24',String(km)+' km');txt(430,rowY,8,'F1','0.16 0.19 0.24',R(s.km)+'/km')}
- txt(500,rowY,8,'F2','0.10 0.13 0.18',R(amount));rowY-=27;
- });
- if(!any){txt(55,rowY,8,'F1','0.43 0.47 0.53','No billable activity recorded for this week.');rowY-=27}
- line(44,rowY+5,551,rowY+5,'0.84 0.87 0.90',0.7);
- var total=m?w.trips:w.kms,boxY=Math.max(105,rowY-68);
- rect(340,boxY,211,48,'0.055 0.325 0.71');
- txt(354,boxY+29,8,'F2','1 1 1','TOTAL DUE');
- txt(465,boxY+15,16,'F2','1 1 1',R(total));
- txt(354,boxY-13,7,'F1','0.43 0.47 0.53','All amounts in South African Rand (ZAR)');
- if(s.bank){var bank=wrap(s.bank,72);txt(44,boxY-44,7,'F2','0.43 0.47 0.53','PAYMENT DETAILS');bank.slice(0,4).forEach(function(v,i){txt(44,boxY-59-i*11,8,'F1','0.25 0.29 0.35',v)})}
- line(44,55,551,55,'0.84 0.87 0.90',0.7);
- txt(44,38,8,'F2','0.16 0.19 0.24','Thank you for your business.');
- txt(414,38,7,'F2','0.43 0.47 0.53','TNT - TOP NOTCH TRANSPORT');
- var stream=parts.join('\\n'),objs=[];
- objs.push('<< /Type /Catalog /Pages 2 0 R >>');
- objs.push('<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
- objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>');
- objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
- objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
- objs.push('<< /Length '+stream.length+' >>\\nstream\\n'+stream+'\\nendstream');
- var pdf='%PDF-1.4\\n',offsets=[0];objs.forEach(function(obj,i){offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\\n'+obj+'\\nendobj\\n'});var xref=pdf.length;pdf+='xref\\n0 '+(objs.length+1)+'\\n0000000000 65535 f \\n';for(var j=1;j<offsets.length;j++)pdf+=String(offsets[j]).padStart(10,'0')+' 00000 n \\n';pdf+='trailer\\n<< /Size '+(objs.length+1)+' /Root 1 0 R >>\\nstartxref\\n'+xref+'\\n%%EOF';return new Blob([pdf],{type:'application/pdf'})}
+ invoiceMarkup(off)+'<div class="sec">Ready to send</div><div class="card pad"><div class="mut" style="margin-bottom:10px">Preview your PDF here, then return to this screen or share/save it from the iPhone menu.</div><button class="ok w" onclick="previewInvoicePdf()">Preview A4 Invoice</button><div class="yn" style="margin-top:8px"><button onclick="pdfInv()">Download Branded PDF</button><button onclick="shareInvoicePdf()">Share PDF</button></div><div class="yn" style="margin-top:8px"><button onclick="copyWa()">Copy WhatsApp message</button><button onclick="sendMail()">Email message</button></div></div>'}
+function pdfSafe(s){return String(s==null?'':s).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^\\x20-\\x7E]/g,' ').replace(/\\\\/g,'\\\\\\\\').replace(/\\(/g,'\\\\(').replace(/\\)/g,'\\\\)')}
+function makeInvoicePdf(){var wd=weekDays(off),w=wk(off),st=S.s,c=cinfo(),m=cl==='m',rows=[],total=m?w.trips:w.kms,from=st.name||'Jaden Erasmus',to=c.to||c.n;
+ wd.forEach(function(d){var x=S.days[key(d)]||{},t=tripCount(x),drops=cnt(x.drops),km=+x.km||0,amount=m?t*(+st.trip||0):km*(+st.km||0),has=m?t>0:(drops>0||km>0);if(has)rows.push({date:fd(d),desc:m?'Transport services':'Delivery services',qty:m?t+' trip(s)':drops+' drop-offs',rate:m?R(st.trip):R(st.km)+( '/km'),amount:R(amount)})});
+ var cmds=[],W=595.28,H=841.89;
+ function rgb(r,g,b){return (r/255).toFixed(3)+' '+(g/255).toFixed(3)+' '+(b/255).toFixed(3)}
+ function rect(x,y,w,h,fill){cmds.push(rgb(fill[0],fill[1],fill[2])+' rg '+x+' '+(H-y-h)+' '+w+' '+h+' re f')}
+ function line(x1,y1,x2,y2,color,width){cmds.push(rgb(color[0],color[1],color[2])+' RG '+width+' w '+x1+' '+(H-y1)+' m '+x2+' '+(H-y2)+' l S')}
+ function txt(x,y,str,size,color,bold){cmds.push(rgb(color[0],color[1],color[2])+' rg BT /'+(bold?'F2':'F1')+' '+size+' Tf 1 0 0 1 '+x+' '+(H-y)+' Tm ('+pdfSafe(str)+') Tj ET')}
+ function right(x,y,str,size,color,bold){str=String(str);var approx=str.length*size*(bold?.57:.52);txt(x-approx,y,str,size,color,bold)}
+ // White A4 page and TNT identity
+ rect(0,0,W,H,[255,255,255]);
+ txt(42,62,'TNT',38,[16,24,39],true);rect(42,74,34,4,[23,105,194]);rect(76,74,16,4,[226,59,53]);rect(92,74,16,4,[17,24,39]);
+ txt(42,91,'TOP NOTCH TRANSPORT',8,[24,32,45],true);txt(42,106,'Connecting People. Moving Business.',9,[100,116,139],false);
+ right(553,54,'INVOICE',25,[17,24,39],true);right(553,76,inum(off),10,[23,105,194],true);right(553,94,'WEEKLY BILLING',8,[100,116,139],true);
+ rect(42,125,511,4,[23,105,194]);rect(430,125,48,4,[226,59,53]);rect(478,125,75,4,[17,24,39]);
+ txt(42,157,'INVOICE FROM',8,[100,116,139],true);txt(42,178,from,13,[24,32,45],true);
+ var y=194;if(st.addr){txt(42,y,st.addr,9,[100,116,139],false);y+=14}if(st.email){txt(42,y,st.email,9,[100,116,139],false);y+=14}if(st.phone){txt(42,y,st.phone,9,[100,116,139],false)}
+ right(553,157,'INVOICE DATE',8,[100,116,139],true);right(553,178,new Date().toLocaleDateString('en-ZA',{day:'2-digit',month:'short',year:'numeric'}),10,[24,32,45],true);right(553,205,'SERVICE PERIOD',8,[100,116,139],true);right(553,222,fd(wd[0])+' - '+fd(wd[6]),10,[24,32,45],true);
+ rect(42,246,511,63,[245,247,250]);rect(42,246,4,63,[23,105,194]);txt(58,265,'BILL TO',8,[100,116,139],true);txt(58,286,to,13,[24,32,45],true);if(c.mail)txt(58,300,c.mail,9,[100,116,139],false);
+ // Item table
+ var ty=337;rect(42,ty,511,32,[17,24,39]);txt(53,ty+20,'DESCRIPTION',8,[255,255,255],true);right(340,ty+20,m?'QUANTITY':'DROPS / QTY',8,[255,255,255],true);right(435,ty+20,'RATE',8,[255,255,255],true);right(542,ty+20,'AMOUNT',8,[255,255,255],true);
+ if(!rows.length){txt(53,ty+58,'No billable activity recorded for this week.',9,[100,116,139],false);ty+=72}
+ else {rows.forEach(function(r,i){var yy=ty+32+i*43;txt(53,yy+18,r.date,9,[24,32,45],true);txt(53,yy+31,r.desc,7,[148,163,184],false);right(340,yy+23,r.qty,8,[24,32,45],false);right(435,yy+23,r.rate,8,[24,32,45],false);right(542,yy+23,r.amount,9,[24,32,45],true);line(42,yy+43,553,yy+43,[232,237,243],.7)});ty+=32+rows.length*43}
+ // Total panel
+ var totalY=Math.max(ty+24,ty+24);rect(330,totalY,223,55,[17,24,39]);txt(346,totalY+22,'TOTAL DUE',9,[255,255,255],true);right(537,totalY+35,R(total),19,[255,255,255],true);right(553,totalY+70,'All amounts in South African Rand (ZAR)',7,[148,163,184],false);
+ var footY=totalY+112;if(st.bank){line(42,footY,553,footY,[232,237,243],.8);txt(42,footY+20,'PAYMENT DETAILS',8,[100,116,139],true);String(st.bank).split(/\\r?\\n/).slice(0,4).forEach(function(v,i){txt(42,footY+39+i*13,v,9,[24,32,45],false)});footY+=100}
+ line(42,785,553,785,[232,237,243],.8);txt(42,808,'Thank you for your business.',9,[23,105,194],true);right(553,808,'TNT - TOP NOTCH TRANSPORT',8,[100,116,139],true);
+ var stream=cmds.join('\\n'),objs=[];
+ objs.push('<< /Type /Catalog /Pages 2 0 R >>');objs.push('<< /Type /Pages /Kids [3 0 R] /Count 1 >>');objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>');objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');objs.push('<< /Length '+stream.length+' >>\\nstream\\n'+stream+'\\nendstream');
+ var pdf='%PDF-1.4\\n',offsets=[0];objs.forEach(function(o,i){offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\\n'+o+'\\nendobj\\n'});var xref=pdf.length;pdf+='xref\\n0 '+(objs.length+1)+'\\n0000000000 65535 f \\n';for(var j=1;j<offsets.length;j++)pdf+=String(offsets[j]).padStart(10,'0')+' 00000 n \\n';pdf+='trailer\\n<< /Size '+(objs.length+1)+' /Root 1 0 R >>\\nstartxref\\n'+xref+'\\n%%EOF';return new Blob([pdf],{type:'application/pdf'})}
+function invoicePdfAction(mode){try{var blob=makeInvoicePdf(),name=inum(off)+'.pdf',url=URL.createObjectURL(blob);if(mode==='share'&&navigator.share&&typeof File!=='undefined'){var file=new File([blob],name,{type:'application/pdf'});if(!navigator.canShare||navigator.canShare({files:[file]})){navigator.share({title:'TNT Invoice '+inum(off),files:[file]}).catch(function(e){if(e&&e.name!=='AbortError'){window.open(url,'_blank');toast('PDF ready to save or share')}});return}}if(mode==='download'){var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},60000);toast('Branded PDF download started')}else{window.open(url,'_blank');toast('PDF opened - use Share or Save')} }catch(e){toast('Could not create PDF: '+(e.message||'try again'))}}
+function pdfInv(){invoicePdfAction('download')}
+function shareInvoicePdf(){invoicePdfAction('share')}
 function previewInvoicePdf(){try{closeInvoicePdf();var layer=document.createElement('div');layer.id='tntPdfViewer';layer.style.cssText='position:fixed;inset:0;z-index:99999;background:#080b11;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow:hidden';layer.innerHTML='<div class="tnt-pdf-top" style="flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;background:#111827;border-bottom:1px solid #394150"><button onclick="closeInvoicePdf()" style="padding:11px 13px;border:0;border-radius:10px;background:#303949;color:#fff;font-weight:800">‹ Back to Invoice</button><b style="flex:1;color:#fff;font-size:14px">A4 invoice preview</b></div><div class="tnt-pdf-scroll" style="flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 20px">'+invoiceMarkup(off)+'</div><div class="tnt-pdf-actions" style="flex:none;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#111827;border-top:1px solid #394150"><button onclick="pdfInv()" style="flex:1;padding:15px 8px;border:0;border-radius:11px;background:#1769c2;color:#fff;font-weight:900;font-size:13px">Share / Download PDF</button><button onclick="closeInvoicePdf()" style="padding:15px 13px;border:1px solid #566174;border-radius:11px;background:#303949;color:#fff;font-weight:800;font-size:12px">Back</button></div><style>@media screen and (max-width:700px){#tntPdfViewer .tnt-invoice{width:calc(100vw - 24px);min-height:calc((100vw - 24px)*1.414);padding:20px 16px}}</style>';document.body.appendChild(layer)}catch(e){toast('Could not preview invoice')}}
 function closeInvoicePdf(){var v=document.getElementById('tntPdfViewer');if(v)v.remove()}
 function pdfInv(){try{var blob=makeInvoicePdf(off),name='TNT-'+(cl==='m'?'Malcolm':'Adenes')+'-Invoice-'+key(weekDays(off)[0])+'.pdf',file=new File([blob],name,{type:'application/pdf'});if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'TNT Invoice'}).then(function(){toast('Invoice ready to share')}).catch(function(e){if(e&&e.name!=='AbortError')toast('Could not share PDF')});return}var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},60000);toast('Branded PDF downloaded')}catch(e){toast('Could not create PDF')}}
