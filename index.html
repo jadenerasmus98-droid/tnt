@@ -64,6 +64,7 @@ function saveKm(k){var el=$('kmInput'),v=el?Math.max(0,parseFloat(el.value)||0):
 function wk(o){var t=0,km=0,dr=0,wd=weekDays(o);wd.forEach(function(d){var x=S.days[key(d)];if(x){t+=tripCount(x);km+=+x.km||0;dr+=cnt(x.drops)}});
  var a=key(wd[0]),b=key(wd[6]),inc=0,exp=0;S.tx.forEach(function(e){if(e.date>=a&&e.date<=b){e.type==='in'?inc+=e.amt:exp+=e.amt}});
  var tr=t*S.s.trip,ks=km*S.s.km;return{t:t,km:km,dr:dr,trips:tr,kms:ks,inc:inc,exp:exp,inv:tr+ks,net:tr+ks+inc-exp}}
+function wkDate(k){var d=new Date(k+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));var t=0,km=0,dr=0,inc=0,exp=0;for(var i=0;i<7;i++){var q=new Date(d);q.setDate(d.getDate()+i);var x=S.days[key(q)];if(x){t+=tripCount(x);km+=+x.km||0;dr+=cnt(x.drops)}}var start=key(d),end=new Date(d);end.setDate(d.getDate()+6);var finish=key(end);S.tx.forEach(function(e){if(e.date>=start&&e.date<=finish){e.type==='in'?inc+=e.amt:exp+=e.amt}});var tr=t*(+S.s.trip||0),ks=km*(+S.s.km||0);return{t:t,km:km,dr:dr,trips:tr,kms:ks,inc:inc,exp:exp,inv:tr+ks,net:tr+ks+inc-exp}}
 var trips;
 function setT(k,f,v){day(k)[f]=v;save();render()}
 function setKm(k,v){day(k).km=parseFloat(v)||0;save();toast('Kilometres saved');rr()}
@@ -139,9 +140,9 @@ function importDeliveryMessage(){
  toast(a.length+' Jaden delivery addresses extracted — check the list before opening Maps');
  render();
 }
-function today(){var k=entryDate||key(new Date()),d=new Date(k+'T12:00:00'),x=day(k),w=wk(0),rt=routes(x.drops),n=cnt(x.drops);
+function today(){var k=entryDate||key(new Date()),d=new Date(k+'T12:00:00'),x=day(k),w=wkDate(k),rt=routes(x.drops),n=cnt(x.drops);
  var rb=rt.map(function(r,i){return '<a class="btn" target="_blank" rel="noopener" href="'+esc(r.u)+'">'+'Open one complete route · '+r.b+' stops'+'</a>'}).join('');
- return hd('Daily log',d.toLocaleDateString('en-ZA',{weekday:'long',day:'numeric',month:'long'}))+prompts()+
+ return hd('Daily log',d.toLocaleDateString('en-ZA',{weekday:'long',day:'numeric',month:'long'}))+(k===key(new Date())?prompts():'')+
  '<div class="card pad"><label>Select the date you want to enter or edit</label><input type="date" value="'+esc(k)+'" onchange="entryDate=this.value;render()"><div class="mut">You can add missed trips or kilometres for any day, including earlier this week.</div></div>'+
  '<div class="sec">Malcolm · trips</div><div class="card pad"><label>Number of trips completed</label><input id="tripCountInput" type="number" min="0" step="1" inputmode="numeric" value="'+tripCount(x)+'"><button class="ok w" onclick="saveTrips(\''+k+'\')">Save trips for this day</button></div>'+
  '<div class="sec">Adene’s Farm Flowers</div><div class="card pad"><label>Paste the full delivery message</label><textarea id="rawDelivery" rows="7" placeholder="Paste the WhatsApp delivery list here…"></textarea><button class="ok w" onclick="importDeliveryMessage()">Extract addresses &amp; build route</button><div class="mut" style="margin:12px 0 8px">Starting point: 50 Kloof Street, Cape Town</div><label>Extracted delivery addresses · edit if needed</label><textarea rows="5" placeholder="Extracted addresses will appear here" onchange="setDr(\''+k+'\',this.value)">'+esc(x.drops||'')+'</textarea><div class="mut" style="margin:0 4px 10px">'+n+' drop-offs · delivery order preserved</div>'+rb+
