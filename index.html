@@ -73,14 +73,36 @@ function yn(k,x,f,l){return '<div class="li" style="display:block"><div class="m
 function cnt(s){return String(s||'').split('\n').filter(function(l){return l.trim()}).length}
 function rr(){clearTimeout(rr.t);rr.t=setTimeout(function(){if(!document.activeElement.matches('input,textarea'))render()},450)}
 function setDr(k,v){day(k).drops=v;save();rr()}
-function routes(s){var st=String(s||'').split('\n').map(function(l){return l.trim()}).filter(Boolean),o=S.s.depot,out=[],e=encodeURIComponent;
+var TNT_ORIGIN='50 Kloof Street, Cape Town, South Africa';
+function routes(s){var st=String(s||'').split('\n').map(function(l){return l.trim()}).filter(Boolean),o=TNT_ORIGIN,out=[],e=encodeURIComponent;
  for(var i=0;i<st.length;i+=10){var ch=st.slice(i,i+10),d=ch[ch.length-1],w=ch.slice(0,-1);
-  out.push({u:'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+e(d)+(o?'&origin='+e(o):'')+(w.length?'&waypoints='+w.map(e).join('%7C'):''),a:i+1,b:i+ch.length});o=d}return out}
+  out.push({u:'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+e(d)+'&origin='+e(o)+(w.length?'&waypoints='+w.map(e).join('%7C'):''),a:i+1,b:i+ch.length});o=d}return out}
+function extractDeliveryAddresses(raw){
+ var lines=String(raw||'').split(/\r?\n/),blocks=[],cur=null;
+ lines.forEach(function(line){var m=line.match(/^\s*\d+\.\s*/);if(m){if(cur)blocks.push(cur);cur=[line.replace(/^\s*\d+\.\s*/, '')]}else if(cur){if(/^\s*(RUN\s+\d+|Back at the shop|━━━━━━━━)/i.test(line)){blocks.push(cur);cur=null}else cur.push(line.trim())}});
+ if(cur)blocks.push(cur);
+ var out=[];
+ blocks.forEach(function(b){
+  var head=b[0]||'',parts=head.split('·').map(function(x){return x.trim()}),area=parts.length>1?parts[1]:'';
+  var addr='';
+  for(var j=1;j<b.length;j++){
+   var l=b[j],p=l.split('·').map(function(x){return x.trim()});
+   if(p.length>=3&&/\d/.test(p[1])){addr=p.slice(2).join(' · ');break}
+  }
+  if(!addr){
+   for(var k=0;k<b.length;k++){var mm=b[k].match(/(?:https?:\/\/)?(?:www\.)?google\.com\/maps\/search\/[^\s]*[?&]query=([^\s]+)/i);if(mm){try{addr=decodeURIComponent(mm[1].replace(/\+/g,' '))}catch(e){addr=mm[1]}break}}
+  }
+  addr=addr.replace(/\s*\([^)]*\)/g,'').replace(/\.\s+.*$/,'').replace(/^Map:\s*/i,'').trim();
+  if(addr){if(!/Cape Town/i.test(addr))addr+=', '+(area?area+', ':'')+'Cape Town';if(out.indexOf(addr)<0)out.push(addr)}
+ });
+ return out
+}
+function importDeliveryMessage(){var el=$('rawDelivery'),a=extractDeliveryAddresses(el?el.value:'');if(!a.length){toast('No delivery addresses found — check the pasted message');return}var k=key(new Date());day(k).drops=a.join('\n');save();toast(a.length+' delivery addresses extracted');render()}
 function today(){var d=new Date(),k=key(d),x=day(k),w=wk(0),rt=routes(x.drops),n=cnt(x.drops);
  var rb=rt.map(function(r,i){return '<a class="btn" target="_blank" rel="noopener" href="'+esc(r.u)+'">'+(rt.length>1?'Route part '+(i+1)+' · stops '+r.a+'–'+r.b:'Open route in Google Maps')+'</a>'}).join('');
  return hd('Today',d.toLocaleDateString('en-ZA',{weekday:'long',day:'numeric',month:'long'}))+prompts()+
  '<div class="sec">Malcolm · trips</div><div class="card">'+yn(k,x,'t9','9 PM trip')+yn(k,x,'t11','11 PM trip')+'</div>'+
- '<div class="sec">Adene’s Farm Flowers</div><div class="card pad"><label>Today’s drop-offs, one address per line</label><textarea rows="6" placeholder="12 Main Rd, Bellville&#10;5 Church St, Durbanville" onchange="setDr(\''+k+'\',this.value)">'+esc(x.drops||'')+'</textarea><div class="mut" style="margin:0 4px 10px">'+n+' drop-offs · stops open in the order you list them</div>'+rb+
+ '<div class="sec">Adene’s Farm Flowers</div><div class="card pad"><label>Paste the full delivery message</label><textarea id="rawDelivery" rows="7" placeholder="Paste the WhatsApp delivery list here…"></textarea><button class="ok w" onclick="importDeliveryMessage()">Extract addresses &amp; build route</button><div class="mut" style="margin:12px 0 8px">Starting point: 50 Kloof Street, Cape Town</div><label>Extracted delivery addresses · edit if needed</label><textarea rows="5" placeholder="Extracted addresses will appear here" onchange="setDr(\''+k+'\',this.value)">'+esc(x.drops||'')+'</textarea><div class="mut" style="margin:0 4px 10px">'+n+' drop-offs · delivery order preserved</div>'+rb+
  '<div class="li" style="margin-top:6px;padding-bottom:0;border:0"><span>Km driven today</span><input type="number" inputmode="decimal" style="width:110px;text-align:right;margin:0" value="'+(x.km||'')+'" placeholder="0" onchange="setKm(\''+k+'\',this.value)"></div></div>'+
  '<div class="sec">This week</div><div class="card"><div class="ring"><div class="rc"><svg viewBox="0 0 120 120"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#81c4ff"/><stop offset=".55" stop-color="#0653b6"/><stop offset="1" stop-color="#e22718"/></linearGradient></defs><circle cx="60" cy="60" r="52" fill="none" stroke="var(--fill)" stroke-width="9"/><circle cx="60" cy="60" r="52" fill="none" stroke="url(#mg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+(326.7*Math.min(1,w.t/14))+' 327"/></svg><div>'+w.t+'<small>OF 14 TRIPS</small></div></div><div><div class="mut">Both invoices</div><div class="big">'+R(w.inv)+'</div></div></div></div>'+
  '<div class="card"><div class="li"><span>Malcolm trips ('+w.t+')</span><span class="num">'+R(w.trips)+'</span></div><div class="li"><span>Adene’s ('+w.dr+' drops, '+w.km+' km)</span><span class="num">'+R(w.kms)+'</span></div><div class="li"><span>Other income</span><span class="num pos">'+R(w.inc)+'</span></div><div class="li"><span>Expenses</span><span class="num neg">'+R(w.exp)+'</span></div><div class="li"><b>Net</b><b class="num '+(w.net>=0?'pos':'neg')+'">'+R(w.net)+'</b></div></div>'+
@@ -140,7 +162,7 @@ function toast(t){var d=document.createElement('div');d.className='toast';d.text
 function settings(){var s=S.s,f=function(k,l,t){return '<div class="li" style="display:block"><label>'+l+'</label>'+(t==='ta'?'<textarea rows="3" onchange="S.s.'+k+'=this.value;save()">'+esc(s[k])+'</textarea>':'<input value="'+esc(s[k])+'" '+(t==='n'?'type="number" inputmode="decimal"':'')+' onchange="S.s.'+k+'=this.value'+(t==='n'?'*1':'')+';save()" style="margin:4px 0 0">')+'</div>'};
  return hd('Settings','Your details and rates')+'<div class="sec">My details</div><div class="card">'+f('name','Name')+f('addr','Address')+f('email','Email')+f('phone','Phone')+f('bank','Banking details (on invoices)','ta')+'</div>'+
  '<div class="sec">Malcolm · bill to</div><div class="card">'+f('billTo','Name / company')+f('billMail','Email')+f('billWa','WhatsApp (e.g. 27821234567)')+f('trip','Per trip (R)','n')+'</div>'+
- '<div class="sec">Adene’s Farm Flowers · bill to</div><div class="card">'+f('aTo','Name / company')+f('aMail','Email')+f('aWa','WhatsApp (e.g. 27821234567)')+f('km','Per km (R)','n')+f('depot','Start address for routes (leave empty to start from where you are)')+'</div>'+
+ '<div class="sec">Adene’s Farm Flowers · bill to</div><div class="card">'+f('aTo','Name / company')+f('aMail','Email')+f('aWa','WhatsApp (e.g. 27821234567)')+f('km','Per km (R)','n')+'<div class="li"><span>Delivery route starts at</span><strong>50 Kloof Street, Cape Town</strong></div>'+'</div>'+
  '<div class="sec">Data</div><div class="card pad"><button class="w no" id="er" onclick="eraseAll()">Erase all my data</button><div class="mut" style="margin-top:8px">Clears trips, drop-offs, income and settings on this phone only.</div></div>'+
  '<div class="sec">Coming next</div><div class="card"><div class="li mut">Gold trade assistant · Email &amp; WhatsApp automation · Banking</div></div>'}
 
