@@ -78,7 +78,24 @@ function routes(s){var st=String(s||'').split('\n').map(function(l){return l.tri
  for(var i=0;i<st.length;i+=10){var ch=st.slice(i,i+10),d=ch[ch.length-1],w=ch.slice(0,-1);
   out.push({u:'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+e(d)+'&origin='+e(o)+(w.length?'&waypoints='+w.map(e).join('%7C'):''),a:i+1,b:i+ch.length});o=d}return out}
 function extractDeliveryCandidates(raw){
- var lines=String(raw||'').split(/\r?\n/),out=[],seen={};
+ var all=String(raw||'').split(/\r?\n/),out=[],seen={};
+ // TNT deliveries are for Jaden only. Select the Jaden run and ignore every other driver's run.
+ var runHead=/^\s*(?:RUN\s*\d+\s*[–—-].*|\d+\s*[.)]\s*RUN\b.*)$/i;
+ var jadenHead=/\bJaden\b.*\bRun\s*\d+\b|\bRun\s*\d+\b.*\bJaden\b/i;
+ var chosen=-1;
+ for(var h=0;h<all.length;h++){if(jadenHead.test(all[h])){chosen=h;break}}
+ if(chosen<0){for(var h2=0;h2<all.length;h2++){if(runHead.test(all[h2])&&/\bJaden\b/i.test(all[h2])){chosen=h2;break}}}
+ var lines=[];
+ if(chosen>=0){
+  for(var z=chosen;z<all.length;z++){
+   if(z>chosen&&(runHead.test(all[z])||/^\s*(?:UPDATE|DOOR DELIVERIES)\b/i.test(all[z])))break;
+   lines.push(all[z]);
+  }
+ }else{
+  // If the message is a single explicitly assigned Jaden run, accept it; never guess from another driver's name.
+  var hasDriver=all.some(function(l){return /\b(?:Petrus|Jaden)\b/i.test(l)});
+  if(!hasDriver)lines=all;
+ }
  function clean(v){
   return String(v||'').replace(/\*/g,'').replace(/_/g,'').replace(/^\s*(?:[-•▶>]+\s*)?(?:\d{1,2}[.)]\s*)?(?:~?\d{1,2}:\d{2}\s*[·|,-]?\s*)?/,'').replace(/\s*\([^)]*\)/g,'').replace(/\s*[–—-]\s*(?:call\b|client\b|deliver\b|after\b|before\b|ordered\b|Nic[oó]l\b)[\s\S]*$/i,'').replace(/\.\s+(?:Gate|Client|Please|Call|Deliver|Ordered by)\b[\s\S]*$/i,'').replace(/[.\s]+$/,'').trim();
  }
