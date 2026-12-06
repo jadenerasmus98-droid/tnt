@@ -74,9 +74,7 @@ function cnt(s){return String(s||'').split('\n').filter(function(l){return l.tri
 function rr(){clearTimeout(rr.t);rr.t=setTimeout(function(){if(!document.activeElement.matches('input,textarea'))render()},450)}
 function setDr(k,v){day(k).drops=v;save();rr()}
 var TNT_ORIGIN='50 Kloof Street, Cape Town, South Africa';
-function routes(s){var st=String(s||'').split('\n').map(function(l){return l.trim()}).filter(Boolean),o=TNT_ORIGIN,out=[],e=encodeURIComponent;
- for(var i=0;i<st.length;i+=10){var ch=st.slice(i,i+10),d=ch[ch.length-1],w=ch.slice(0,-1);
-  out.push({u:'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+e(d)+'&origin='+e(o)+(w.length?'&waypoints='+w.map(e).join('%7C'):''),a:i+1,b:i+ch.length});o=d}return out}
+function routes(s){var st=String(s||'').split('\n').map(function(l){return l.trim()}).filter(Boolean);if(!st.length)return [];var e=encodeURIComponent,d=st[st.length-1],w=st.slice(0,-1);return [{u:'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+e(d)+'&origin='+e(TNT_ORIGIN)+(w.length?'&waypoints='+w.map(e).join('%7C'):''),a:1,b:st.length}]}
 function extractDeliveryCandidates(raw){
  var all=String(raw||'').split(/\r?\n/),lines=[],out=[],seen={};
  // Only use Jaden's assigned run. Driver headings may be formatted as "JADEN – RUN 3", "PETRUS – RUN 1", etc.
@@ -139,7 +137,7 @@ function importDeliveryMessage(){
  render();
 }
 function today(){var d=new Date(),k=key(d),x=day(k),w=wk(0),rt=routes(x.drops),n=cnt(x.drops);
- var rb=rt.map(function(r,i){return '<a class="btn" target="_blank" rel="noopener" href="'+esc(r.u)+'">'+(rt.length>1?'Route part '+(i+1)+' · stops '+r.a+'–'+r.b:'Open route in Google Maps')+'</a>'}).join('');
+ var rb=rt.map(function(r,i){return '<a class="btn" target="_blank" rel="noopener" href="'+esc(r.u)+'">'+'Open one complete route · '+r.b+' stops'+'</a>'}).join('');
  return hd('Today',d.toLocaleDateString('en-ZA',{weekday:'long',day:'numeric',month:'long'}))+prompts()+
  '<div class="sec">Malcolm · trips</div><div class="card">'+yn(k,x,'t9','9 PM trip')+yn(k,x,'t11','11 PM trip')+'</div>'+
  '<div class="sec">Adene’s Farm Flowers</div><div class="card pad"><label>Paste the full delivery message</label><textarea id="rawDelivery" rows="7" placeholder="Paste the WhatsApp delivery list here…"></textarea><button class="ok w" onclick="importDeliveryMessage()">Extract addresses &amp; build route</button><div class="mut" style="margin:12px 0 8px">Starting point: 50 Kloof Street, Cape Town</div><label>Extracted delivery addresses · edit if needed</label><textarea rows="5" placeholder="Extracted addresses will appear here" onchange="setDr(\''+k+'\',this.value)">'+esc(x.drops||'')+'</textarea><div class="mut" style="margin:0 4px 10px">'+n+' drop-offs · delivery order preserved</div>'+rb+
