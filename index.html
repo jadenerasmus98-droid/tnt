@@ -201,9 +201,9 @@ function invoice(){var wd=weekDays(off),s=S.s,m=cl==='m';
  '<div class="seg" style="background:none;justify-content:space-between;align-items:center"><button class="gh" style="flex:none;width:48px" onclick="off--;render()">‹</button><b>'+fd(wd[0])+' – '+fd(wd[6])+'</b><button class="gh" style="flex:none;width:48px" onclick="off=Math.min(0,off+1);render()">›</button></div>'+
  invoiceMarkup(off)+'<div class="sec">Ready to send</div><div class="card pad"><div class="mut" style="margin-bottom:10px">Save a polished, branded PDF, then attach it to your WhatsApp or email message.</div><button class="ok w" onclick="shareInvoicePdf()">Share invoice PDF · WhatsApp</button><div class="yn" style="margin-top:8px"><button onclick="shareInvoicePdf()">Share PDF</button><button onclick="sendMail()">Email</button></div><div class="mut" style="margin-top:8px">Choose WhatsApp (not WhatsApp Business) in the iPhone share menu. The invoice is attached as a PDF.</div></div>'}
 function invoicePdfBlob(){
- var wd=weekDays(off),w=wk(off),s=S.s,c=cinfo(),m=cl==='m',ops=[],y=790;
- function clean(v){return String(v==null?'':v).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[–—·’“”]/g,function(ch){return ch==='·'?'|':ch==='’'?"'":'-'}).replace(/[^\\x20-\\x7E]/g,'?')}
- function escPdf(v){return clean(v).replace(/\\\\/g,'\\\\\\\\').replace(/\\(/g,'\\\\(').replace(/\\)/g,'\\\\)')}
+ var wd=weekDays(off),w=wk(off),s=S.s,c=cinfo(),m=cl==='m',ops=[];
+ function clean(v){return String(v==null?'':v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[–—·’“”]/g,function(ch){return ch==='·'?'|':ch==='’'?"'":'-'}).replace(/[^\x20-\x7E]/g,'?')}
+ function escPdf(v){return clean(v).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)')}
  function txt(x,yy,size,value,font,color){ops.push('BT '+(color||'0.10 0.14 0.20')+' rg /'+(font||'F1')+' '+size+' Tf 1 0 0 1 '+x+' '+yy+' Tm ('+escPdf(value)+') Tj ET')}
  function line(x1,y1,x2,y2,color,width){ops.push('q '+(color||'0.86 0.89 0.93')+' RG '+(width||1)+' w '+x1+' '+y1+' m '+x2+' '+y2+' l S Q')}
  function fill(x,yy,ww,hh,color){ops.push('q '+color+' rg '+x+' '+yy+' '+ww+' '+hh+' re f Q')}
@@ -223,19 +223,19 @@ function invoicePdfBlob(){
  var total=m?w.trips:w.kms;
  fill(335,rowY-48,220,36,'0.08 0.10 0.14');txt(350,rowY-34,9,'TOTAL DUE','F2','1 1 1');txt(455,rowY-34,15,money(total),'F2','1 1 1');
  rowY-=82;
- if(s.bank){txt(42,rowY,8,'PAYMENT DETAILS','F2','0.38 0.43 0.50');String(s.bank).split(/\\r?\\n/).slice(0,3).forEach(function(v,i){txt(42,rowY-15-i*12,9,v.slice(0,95))});rowY-=58}
+ if(s.bank){txt(42,rowY,8,'PAYMENT DETAILS','F2','0.38 0.43 0.50');String(s.bank).split(/\r?\n/).slice(0,3).forEach(function(v,i){txt(42,rowY-15-i*12,9,v.slice(0,95))});rowY-=58}
  line(42,70,555,70);txt(42,52,8,'Thank you for your business.','F2','0.09 0.39 0.74');txt(410,52,8,'TNT - TOP NOTCH TRANSPORT','F2','0.38 0.43 0.50');
- var stream=ops.join('\\n'),objects=[];
+ var stream=ops.join('\n'),objects=[];
  objects.push('<< /Type /Catalog /Pages 2 0 R >>');
  objects.push('<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
  objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>');
  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
- objects.push('<< /Length '+stream.length+' >>\\nstream\\n'+stream+'\\nendstream');
- var pdf='%PDF-1.4\\n',offsets=[0];
- objects.forEach(function(o,i){offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\\n'+o+'\\nendobj\\n'});
- var xref=pdf.length;pdf+='xref\\n0 '+(objects.length+1)+'\\n0000000000 65535 f \\n';for(var i=1;i<offsets.length;i++)pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \\n';
- pdf+='trailer\\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\\nstartxref\\n'+xref+'\\n%%EOF';
+ objects.push('<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream');
+ var pdf='%PDF-1.4\n',offsets=[0];
+ objects.forEach(function(o,i){offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});
+ var xref=pdf.length;pdf+='xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n';for(var i=1;i<offsets.length;i++)pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \n';
+ pdf+='trailer\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
  return new Blob([pdf],{type:'application/pdf'});
 }
 function downloadInvoicePdf(blob){
