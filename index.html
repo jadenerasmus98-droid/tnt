@@ -135,7 +135,7 @@ function extractDeliveryCandidates(raw){
 }
 async function importDeliveryMessage(){
  var el=$('rawDelivery'),candidates=extractDeliveryCandidates(el?el.value:''),a=[];
- if(!candidates.length){toast('No likely addresses found — check the pasted message');return}
+ if(!candidates.length){toast('No Jaden run or delivery addresses found — check the pasted message');return}
  toast('Checking '+candidates.length+' possible address'+(candidates.length===1?'':'es')+'…');
  for(var i=0;i<candidates.length;i++){
   var candidate=candidates[i],resolved='';
