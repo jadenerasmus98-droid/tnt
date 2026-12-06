@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TNT"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000"><title>TNT</title><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--tx:#000;--mut:#8e8e93;--bl:#0a84ff;--rd:#ff3b30;--ok:#34c759;--sep:rgba(60,60,67,.14);--fill:rgba(120,120,128,.12);--bar:rgba(249,249,249,.8);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--card:#1c1c1e;--tx:#fff;--sep:rgba(255,255,255,.12);--fill:rgba(120,120,128,.24);--bar:rgba(28,28,30,.78);--bl:#0a84ff;--rd:#ff453a;--ok:#30d158}}
+:root[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--tx:#fff;--sep:rgba(255,255,255,.12);--fill:rgba(120,120,128,.24);--bar:rgba(28,28,30,.78);--rd:#ff453a;--ok:#30d158}
+*{box-sizing:border-box}html,body{margin:0;height:auto}
+body{background:var(--bg);color:var(--tx);font-family:-apple-system,"SF Pro Display","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:0 auto;padding:6px 16px 120px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:10px 4px 0}
+.brand{font-size:11px;font-weight:700;letter-spacing:3px;font-style:italic}.brand i{color:var(--rd);font-style:normal}
+.mst{display:flex;width:44px;height:3px;transform:skewX(-30deg)}.mst i{flex:1}.mst i:nth-child(1){background:#81c4ff}.mst i:nth-child(2){background:#0653b6}.mst i:nth-child(3){background:#e22718}
+h1{font-size:34px;font-weight:700;letter-spacing:-.8px;margin:6px 4px 2px}.sub{color:var(--mut);font-size:15px;margin:0 4px 18px}
+.sec{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin:20px 16px 7px}
+.card{background:var(--card);border-radius:20px;padding:4px 16px;margin-bottom:10px}
+.pad{padding:16px}
+.li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:.5px solid var(--sep);font-size:16px}.li:last-child{border:0}
+.mut{color:var(--mut);font-size:13px}.pos{color:var(--ok)}.neg{color:var(--rd)}.num{font-variant-numeric:tabular-nums;font-weight:500}
+.big{font-size:44px;font-weight:300;letter-spacing:-1.5px}
+button{font:inherit;border:0;border-radius:14px;padding:14px;background:var(--bl);color:#fff;font-weight:600;font-size:16px;cursor:pointer;transition:transform .1s,opacity .1s}button:active{transform:scale(.97);opacity:.8}
+button.gh{background:var(--fill);color:var(--bl)}button.w{width:100%}button.ok{background:var(--ok);color:#fff}button.no{background:var(--rd)}
+.seg{display:flex;background:var(--fill);border-radius:10px;padding:2px;margin-bottom:12px}.seg button{flex:1;background:none;color:var(--tx);padding:8px;font-size:14px;border-radius:8px}.seg button.a{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+a.btn{display:block;text-align:center;text-decoration:none;border-radius:14px;padding:14px;background:var(--bl);color:#fff;font-weight:600;font-size:16px;margin-bottom:8px}
+.yn{display:flex;gap:8px}.yn button{flex:1;background:var(--fill);color:var(--tx)}.yn button.ok{background:var(--ok);color:#fff}.yn button.no{background:var(--rd);color:#fff}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:13px 14px;border-radius:12px;border:0;background:var(--fill);color:var(--tx);margin:0 0 8px;outline:0}
+label{font-size:12px;color:var(--mut);margin-left:4px}
+.alert{background:var(--card);border-radius:20px;padding:16px;margin-bottom:10px;box-shadow:0 0 0 1.5px var(--rd),0 8px 28px rgba(255,59,48,.25)}.alert b{font-size:17px;display:block;margin-bottom:12px}
+.ring{display:flex;align-items:center;gap:20px;padding:18px 4px}.rc{position:relative;width:104px;height:104px;flex:none}.rc svg{width:100%;height:100%;transform:rotate(-90deg)}.rc div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;font-weight:300}.rc small{font-size:9px;letter-spacing:1.5px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:9px 0;border-bottom:.5px solid var(--sep);text-align:left;font-weight:400}th{color:var(--mut);font-size:11px;text-transform:uppercase}td:last-child,th:last-child{text-align:right}
+nav{position:fixed;left:16px;right:16px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:528px;margin:0 auto;display:flex;padding:6px;border-radius:30px;background:var(--bar);backdrop-filter:blur(28px) saturate(1.8);-webkit-backdrop-filter:blur(28px) saturate(1.8);box-shadow:0 8px 30px rgba(0,0,0,.25),0 0 0 .5px var(--sep);z-index:5}
+nav button{flex:1;background:none;color:var(--mut);padding:8px 0 6px;font-size:10px;font-weight:600;border-radius:24px;display:flex;flex-direction:column;align-items:center;gap:3px}nav button.a{color:var(--bl);background:var(--fill)}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.toast{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--card);padding:10px 18px;border-radius:20px;box-shadow:0 6px 24px rgba(0,0,0,.3);z-index:9;font-size:14px}
+</style></head><body>
+<main id="m"></main><nav id="nv"></nav>
+<script>
+var KEY='tnt_v1',S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S)S={days:{},tx:[],s:{name:'',addr:'',email:'',phone:'',bank:'',billTo:'',billMail:'',billWa:'',trip:350,km:10}};
+S.s.depot=S.s.depot||'';S.s.aTo=S.s.aTo||'Adene’s Farm Flowers';S.s.aMail=S.s.aMail||'';S.s.aWa=S.s.aWa||'';S.s.billTo=S.s.billTo||'Malcolm';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var tab='today',off=0,mt='in';
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function key(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function R(n){return 'R'+(Math.round(n*100)/100).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function weekDays(o){var m=new Date();m.setHours(12,0,0,0);m.setDate(m.getDate()-((m.getDay()+6)%7)+o*7);var a=[];for(var i=0;i<7;i++){var d=new Date(m);d.setDate(m.getDate()+i);a.push(d)}return a}
+function day(k){return S.days[k]||(S.days[k]={t9:null,t11:null,km:0,drops:''})}
+function fd(d){return d.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'})}
+function wk(o){var t=0,km=0,dr=0,wd=weekDays(o);wd.forEach(function(d){var x=S.days[key(d)];if(x){t+=(x.t9===true)+(x.t11===true);km+=+x.km||0;dr+=cnt(x.drops)}});
+ var a=key(wd[0]),b=key(wd[6]),inc=0,exp=0;S.tx.forEach(function(e){if(e.date>=a&&e.date<=b){e.type==='in'?inc+=e.amt:exp+=e.amt}});
+ var tr=t*S.s.trip,ks=km*S.s.km;return{t:t,km:km,dr:dr,trips:trips=tr,kms:ks,inc:inc,exp:exp,inv:tr+ks,net:tr+ks+inc-exp}}
+var trips;
+function setT(k,f,v){day(k)[f]=v;save();render()}
+function setKm(k,v){day(k).km=parseFloat(v)||0;save();render()}
+var IC={today:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',money:'<rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="12" cy="12" r="2.5"/>',invoice:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'};
+function hd(t,s){return '<div class="top"><span class="brand">TOP NOTCH <i>·</i> TNT</span><div class="mst"><i></i><i></i><i></i></div></div><h1>'+t+'</h1><p class="sub">'+s+'</p>'}
+function prompts(){var n=new Date(),k=key(n),x=day(k),h=n.getHours(),o='';
+ [['t9','9 PM',21],['t11','11 PM',23]].forEach(function(p){if(h>=p[2]&&x[p[0]]===null)o+='<div class="alert"><b>Did you drive your '+p[1]+' trip?</b><div class="yn"><button class="ok" onclick="setT(\''+k+'\',\''+p[0]+'\',true)">Yes</button><button class="no" onclick="setT(\''+k+'\',\''+p[0]+'\',false)">No</button></div></div>'});
+ var dw=n.getDay();if((dw===0&&h>=17)||(dw===1&&h<12))o+='<div class="alert"><b>Your invoice is ready</b><button class="w" onclick="go(\'invoice\','+(dw===1?-1:0)+')">Open invoice</button></div>';return o}
+function yn(k,x,f,l){return '<div class="li" style="display:block"><div class="mut" style="margin-bottom:8px">'+l+'</div><div class="yn"><button class="'+(x[f]===true?'ok':'')+'" onclick="setT(\''+k+'\',\''+f+'\',true)">Yes</button><button class="'+(x[f]===false?'no':'')+'" onclick="setT(\''+k+'\',\''+f+'\',false)">No</button></div></div>'}
+function cnt(s){return String(s||'').split('\n').filter(function(l){return l.trim()}).length}
+function setDr(k,v){day(k).drops=v;save();render()}
+function routes(s){var st=String(s||'').split('\n').map(function(l){return l.trim()}).filter(Boolean),o=S.s.depot,out=[],e=encodeURIComponent;
+ for(var i=0;i<st.length;i+=10){var ch=st.slice(i,i+10),d=ch[ch.length-1],w=ch.slice(0,-1);
+  out.push({u:'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+e(d)+(o?'&origin='+e(o):'')+(w.length?'&waypoints='+w.map(e).join('%7C'):''),a:i+1,b:i+ch.length});o=d}return out}
+function today(){var d=new Date(),k=key(d),x=day(k),w=wk(0),rt=routes(x.drops),n=cnt(x.drops);
+ var rb=rt.map(function(r,i){return '<a class="btn" target="_blank" rel="noopener" href="'+esc(r.u)+'">'+(rt.length>1?'Route part '+(i+1)+' · stops '+r.a+'–'+r.b:'Open route in Google Maps')+'</a>'}).join('');
+ return hd('Today',d.toLocaleDateString('en-ZA',{weekday:'long',day:'numeric',month:'long'}))+prompts()+
+ '<div class="sec">Malcolm · trips</div><div class="card">'+yn(k,x,'t9','9 PM trip')+yn(k,x,'t11','11 PM trip')+'</div>'+
+ '<div class="sec">Adene’s Farm Flowers</div><div class="card pad"><label>Today’s drop-offs, one address per line</label><textarea rows="6" placeholder="12 Main Rd, Bellville&#10;5 Church St, Durbanville" onchange="setDr(\''+k+'\',this.value)">'+esc(x.drops||'')+'</textarea><div class="mut" style="margin:0 4px 10px">'+n+' drop-offs · stops open in the order you list them</div>'+rb+
+ '<div class="li" style="margin-top:6px;padding-bottom:0;border:0"><span>Km driven today</span><input type="number" inputmode="decimal" style="width:110px;text-align:right;margin:0" value="'+(x.km||'')+'" placeholder="0" onchange="setKm(\''+k+'\',this.value)"></div></div>'+
+ '<div class="sec">This week</div><div class="card"><div class="ring"><div class="rc"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--fill)" stroke-width="9"/><circle cx="60" cy="60" r="52" fill="none" stroke="var(--bl)" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+(326.7*Math.min(1,w.t/14))+' 327"/></svg><div>'+w.t+'<small>OF 14 TRIPS</small></div></div><div><div class="mut">Both invoices</div><div class="big">'+R(w.inv)+'</div></div></div></div>'+
+ '<div class="card"><div class="li"><span>Malcolm trips ('+w.t+')</span><span class="num">'+R(w.trips)+'</span></div><div class="li"><span>Adene’s ('+w.dr+' drops, '+w.km+' km)</span><span class="num">'+R(w.kms)+'</span></div><div class="li"><span>Other income</span><span class="num pos">'+R(w.inc)+'</span></div><div class="li"><span>Expenses</span><span class="num neg">'+R(w.exp)+'</span></div><div class="li"><b>Net</b><b class="num '+(w.net>=0?'pos':'neg')+'">'+R(w.net)+'</b></div></div>'+
+ '<div class="sec">Add other income</div><div class="card pad"><input id="qa" type="number" inputmode="decimal" placeholder="Amount (R)"><input id="qn" placeholder="Where from? (optional)"><button class="w" onclick="quick()">Add income</button></div>'}
+
+function quick(){var a=parseFloat($('qa').value);if(!a)return;S.tx.push({id:Date.now(),date:key(new Date()),type:'in',amt:a,note:$('qn').value});save();toast('Income added');render()}
+function money(){var w=wk(0),l=S.tx.filter(function(e){return e.type===mt}).sort(function(a,b){return a.date<b.date?1:-1}).slice(0,40);
+ return hd('Money','This week: '+R(w.inc)+' in · '+R(w.exp)+' out')+'<div class="seg"><button class="'+(mt==='in'?'a':'')+'" onclick="mt=\'in\';render()">Income</button><button class="'+(mt==='out'?'a':'')+'" onclick="mt=\'out\';render()">Expenses</button></div>'+
+ '<div class="card pad"><input id="am" type="number" inputmode="decimal" placeholder="Amount (R)"><input id="nt" placeholder="'+(mt==='in'?'Source':'Fuel, tolls, repairs…')+'"><input id="dt" type="date" value="'+key(new Date())+'"><button class="w" onclick="addTx()">Add '+(mt==='in'?'income':'expense')+'</button></div>'+
+ '<div class="sec">Recent</div><div class="card">'+(l.length?l.map(function(e){return '<div class="li"><span>'+esc(e.note||(mt==='in'?'Income':'Expense'))+'<div class="mut">'+esc(e.date)+'</div></span><span class="num '+(mt==='in'?'pos':'neg')+'">'+R(e.amt)+' <a href="#" onclick="delTx('+e.id+');return false" style="color:var(--mut);text-decoration:none">✕</a></span></div>'}).join(''):'<div class="li mut">Nothing yet</div>')+'</div>'}
+function addTx(){var a=parseFloat($('am').value);if(!a)return;S.tx.push({id:Date.now(),date:$('dt').value,type:mt,amt:a,note:$('nt').value});save();render()}
+function delTx(i){S.tx=S.tx.filter(function(e){return e.id!==i});save();render()}
+var cl='m';
+function inum(o){return 'TNT-'+(cl==='m'?'M-':'A-')+key(weekDays(o)[0]).replace(/-/g,'')}
+function cinfo(){var s=S.s;return cl==='m'?{n:'Malcolm',to:s.billTo,mail:s.billMail,wa:s.billWa}:{n:'Adene’s Farm Flowers',to:s.aTo,mail:s.aMail,wa:s.aWa}}
+function invText(o){var wd=weekDays(o),w=wk(o),s=S.s,c=cinfo(),L=['INVOICE '+inum(o),'Top Notch Transport (TNT)',s.name,s.addr,s.email+(s.phone?' · '+s.phone:''),'','Bill to: '+(c.to||c.n),'Period: '+fd(wd[0])+' – '+fd(wd[6]),''];
+ wd.forEach(function(d){var x=S.days[key(d)];if(!x)return;if(cl==='m'){var t=(x.t9===true)+(x.t11===true);if(t)L.push(fd(d)+': '+t+' trip(s)')}else if(cnt(x.drops)||x.km)L.push(fd(d)+': '+cnt(x.drops)+' drop-offs, '+(x.km||0)+' km')});
+ if(cl==='m')L.push('','Trips: '+w.t+' × '+R(s.trip),'TOTAL DUE: '+R(w.trips));else L.push('','Drop-offs: '+w.dr,'Kilometres: '+w.km+' km × '+R(s.km),'TOTAL DUE: '+R(w.kms));
+ if(s.bank)L.push('','Banking details:',s.bank);return L.join('\n')}
+function invoice(){var wd=weekDays(off),w=wk(off),s=S.s,c=cinfo(),m=cl==='m';
+ var rows=wd.map(function(d){var x=S.days[key(d)]||{},t=(x.t9===true)+(x.t11===true);return m?'<tr><td>'+fd(d)+'</td><td>'+t+'</td><td>'+R(t*s.trip)+'</td></tr>':'<tr><td>'+fd(d)+'</td><td>'+cnt(x.drops)+'</td><td>'+(x.km||0)+'</td><td>'+R((x.km||0)*s.km)+'</td></tr>'}).join('');
+ return hd('Invoice',inum(off))+'<div class="seg"><button class="'+(m?'a':'')+'" onclick="cl=\'m\';render()">Malcolm</button><button class="'+(m?'':'a')+'" onclick="cl=\'a\';render()">Adene’s</button></div>'+
+ '<div class="seg" style="background:none;justify-content:space-between;align-items:center"><button class="gh" style="flex:none;width:48px" onclick="off--;render()">‹</button><b>'+fd(wd[0])+' – '+fd(wd[6])+'</b><button class="gh" style="flex:none;width:48px" onclick="off=Math.min(0,off+1);render()">›</button></div>'+
+ '<div class="card pad"><b style="font-size:17px">Top Notch Transport</b><div class="mut">'+esc(s.name)+'<br>'+esc(s.addr)+'<br>'+esc(s.email)+'</div><div class="mut" style="margin:12px 0">Bill to: <b style="color:var(--tx)">'+esc(c.to||c.n)+'</b></div><table>'+(m?'<tr><th>Day</th><th>Trips</th><th>Amount</th></tr>':'<tr><th>Day</th><th>Drops</th><th>Km</th><th>Amount</th></tr>')+rows+'</table>'+
+ (m?'<div class="li"><span>Trips ('+w.t+' × '+R(s.trip)+')</span><span class="num">'+R(w.trips)+'</span></div>':'<div class="li"><span>'+w.dr+' drop-offs</span><span class="mut">included</span></div><div class="li"><span>Km ('+w.km+' × '+R(s.km)+')</span><span class="num">'+R(w.kms)+'</span></div>')+
+ '<div class="li"><b>Total</b><b class="big" style="font-size:28px">'+R(m?w.trips:w.kms)+'</b></div>'+(s.bank?'<div class="mut" style="white-space:pre-line">'+esc(s.bank)+'</div>':'')+'</div>'+
+ '<div class="sec">Send</div><div class="card pad"><div class="yn"><button class="ok" onclick="sendWa()">WhatsApp</button><button style="background:var(--bl);color:#fff" onclick="sendMail()">Email</button></div><div class="yn" style="margin-top:8px"><button onclick="shr()">Share</button><button onclick="cp()">Copy</button></div></div>'}
+function sendWa(){location.href='https://wa.me/'+(cinfo().wa||'').replace(/\D/g,'')+'?text='+encodeURIComponent(invText(off))}
+function sendMail(){location.href='mailto:'+encodeURIComponent(cinfo().mail||'')+'?subject='+encodeURIComponent('Invoice '+inum(off))+'&body='+encodeURIComponent(invText(off))}
+function shr(){if(navigator.share)navigator.share({title:'TNT Invoice',text:invText(off)}).catch(function(){});else cp()}
+function cp(){try{navigator.clipboard.writeText(invText(off));toast('Copied')}catch(e){}}
+
+function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove()},1600)}
+function settings(){var s=S.s,f=function(k,l,t){return '<div class="li" style="display:block"><label>'+l+'</label>'+(t==='ta'?'<textarea rows="3" onchange="S.s.'+k+'=this.value;save()">'+esc(s[k])+'</textarea>':'<input value="'+esc(s[k])+'" '+(t==='n'?'type="number" inputmode="decimal"':'')+' onchange="S.s.'+k+'=this.value'+(t==='n'?'*1':'')+';save()" style="margin:4px 0 0">')+'</div>'};
+ return hd('Settings','Your details and rates')+'<div class="sec">My details</div><div class="card">'+f('name','Name')+f('addr','Address')+f('email','Email')+f('phone','Phone')+f('bank','Banking details (on invoices)','ta')+'</div>'+
+ '<div class="sec">Malcolm · bill to</div><div class="card">'+f('billTo','Name / company')+f('billMail','Email')+f('billWa','WhatsApp (e.g. 27821234567)')+f('trip','Per trip (R)','n')+'</div>'+
+ '<div class="sec">Adene’s Farm Flowers · bill to</div><div class="card">'+f('aTo','Name / company')+f('aMail','Email')+f('aWa','WhatsApp (e.g. 27821234567)')+f('km','Per km (R)','n')+f('depot','Start address for routes (leave empty to start from where you are)')+'</div>'+
+ '<div class="sec">Coming next</div><div class="card"><div class="li mut">Gold trade assistant · Email &amp; WhatsApp automation · Banking</div></div>'}
+
+function render(){$('m').innerHTML={today:today,money:money,invoice:invoice,settings:settings}[tab]();
+ $('nv').innerHTML=[['today','Today'],['money','Money'],['invoice','Invoice'],['settings','Settings']].map(function(t){return '<button class="'+(tab===t[0]?'a':'')+'" onclick="go(\''+t[0]+'\')"><svg viewBox="0 0 24 24">'+IC[t[0]]+'</svg>'+t[1]+'</button>'}).join('')}
+function go(t,o){tab=t;off=o!==undefined?o:0;render();scrollTo(0,0)}
+try{var c=document.createElement('canvas');c.width=c.height=180;var g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,180,180);g.fillStyle='#fff';g.font='italic 800 64px Arial';g.textAlign='center';g.fillText('TNT',90,105);g.fillStyle='#81c4ff';g.fillRect(40,125,33,5);g.fillStyle='#0653b6';g.fillRect(73,125,34,5);g.fillStyle='#e22718';g.fillRect(107,125,33,5);$('ico').href=c.toDataURL('image/png')}catch(e){}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+render();setInterval(function(){if(tab==='today'&&!document.activeElement.matches('input'))render()},60000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&tab==='today')render()});
+</script></body></html>
