@@ -77,44 +77,67 @@ var TNT_ORIGIN='50 Kloof Street, Cape Town, South Africa';
 function routes(s){var st=String(s||'').split('\n').map(function(l){return l.trim()}).filter(Boolean),o=TNT_ORIGIN,out=[],e=encodeURIComponent;
  for(var i=0;i<st.length;i+=10){var ch=st.slice(i,i+10),d=ch[ch.length-1],w=ch.slice(0,-1);
   out.push({u:'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+e(d)+'&origin='+e(o)+(w.length?'&waypoints='+w.map(e).join('%7C'):''),a:i+1,b:i+ch.length});o=d}return out}
-function extractDeliveryAddresses(raw){
+function extractDeliveryCandidates(raw){
  var lines=String(raw||'').split(/\r?\n/),out=[],seen={};
- function tidy(v){
-  return String(v||'').replace(/\*/g,'').replace(/_/g,'').replace(/^.*?\b(?:address|deliver(?:y)? to|location)\s*:\s*/i,'').replace(/\s*\([^)]*\)/g,'').replace(/\s*[–—-]\s*(?:call\b|client\b|deliver\b|after\b|before\b|Nic[oó]l\b|[A-Z][a-z]+\s+\d{3,})[\s\S]*$/i,'').replace(/\.\s+(?:Gate|Client|Please|Call|Deliver|Ordered by)\b[\s\S]*$/i,'').replace(/[.\s]+$/,'').trim()
+ function clean(v){
+  return String(v||'').replace(/\*/g,'').replace(/_/g,'').replace(/^\s*(?:[-•▶>]+\s*)?(?:\d{1,2}[.)]\s*)?(?:~?\d{1,2}:\d{2}\s*[·|,-]?\s*)?/,'').replace(/\s*\([^)]*\)/g,'').replace(/\s*[–—-]\s*(?:call\b|client\b|deliver\b|after\b|before\b|ordered\b|Nic[oó]l\b)[\s\S]*$/i,'').replace(/\.\s+(?:Gate|Client|Please|Call|Deliver|Ordered by)\b[\s\S]*$/i,'').replace(/[.\s]+$/,'').trim();
  }
- function add(v,area){
-  v=tidy(v).replace(/^[-•\d.)\s]+/,'').trim();
-  if(!v||/^https?:/i.test(v)||/^\d{7,}$/.test(v))return;
-  if(!/Cape Town/i.test(v))v+=', '+(area?area+', ':'')+'Cape Town';
-  var core=v.match(/^\d+[A-Z]?\s+[^,]+/);var k=(core?core[0]:v.split(',')[0]).toLowerCase().replace(/[.,]/g,'').replace(/\s+/g,' ').trim();
+ function add(v){
+  v=clean(v).replace(/^#?\d{4,}\s*[·|,-]?\s*/,'').trim();
+  if(!v||v.length<6||/^https?:/i.test(v)||/^\d{7,}$/.test(v))return;
+  if(!/south africa|cape town|western cape/i.test(v))v+=', Cape Town, South Africa';
+  var k=v.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   if(!seen[k]){seen[k]=1;out.push(v)}
  }
- function decodeMap(line){
-  var re=/https?:\/\/(?:www\.)?google\.[^/\s]+\/maps\/(?:search|place)\/?[^\s]*/ig,m;
-  while((m=re.exec(line))!==null){var q=m[0].match(/[?&](?:query|q)=([^&\s]+)/i);if(q){try{add(decodeURIComponent(q[1].replace(/\+/g,' ')),'')}catch(e){add(q[1],'')}}}
+ function fromUrl(line){
+  var re=/https?:\/\/[^\s]+/ig,m;
+  while((m=re.exec(line))!==null){
+   var u=m[0].replace(/[),.]+$/,'');
+   try{
+    var url=new URL(u),q=url.searchParams.get('query')||url.searchParams.get('q');
+    if(q)add(decodeURIComponent(q.replace(/\+/g,' ')));
+    else {var p=url.pathname.match(/\/maps\/(?:place|search)\/([^/]+)/i);if(p)add(decodeURIComponent(p[1].replace(/\+/g,' ')))}
+   }catch(e){}
+  }
  }
  lines.forEach(function(line){
-  var t=line.replace(/https?:\/\/\S+/g,' ').trim();if(!t)return;
-  decodeMap(line);
-  var chunks=t.split(/[·|;]/).map(function(x){return x.trim()}).filter(Boolean);
-  var area='';
-  chunks.forEach(function(c){
-   c=c.replace(/^\s*\d+\.\s*/,'').replace(/^~?\d{1,2}:\d{2}\s*/,'').replace(/^#?\d{4,}\s*/,'').trim();
-   if(/^\d{1,2}:\d{2}$/.test(c)||/^#?\d{4,}$/.test(c)||/^\d{3}[\s-]\d{3}[\s-]\d{4,}$/.test(c))return;
-   var m,found=false;
-   var street=/\b\d{1,5}[A-Z]?\s+(?:[A-Z0-9][\w.'’/-]*\s+){0,6}(?:Road|Rd|Street|St|Avenue|Ave|Drive|Dr|Close|Crescent|Lane|Way|Boulevard|Blvd|Mews|Terrace|Place|Parade|Circle|Court|Gardens|Highway|Hwy)\b(?:,\s*[^|;]+)?/ig;
-   while((m=street.exec(c))!==null){add(m[0],area);found=true}
-   var noSuffix=/\b\d{1,5}[A-Z]?\s+[A-Z][\w.'’/-]+(?:(?:\s+[A-Z][\w.'’/-]+){0,2})(?:,\s*[A-Z][\w.'’/-]+(?:\s+[A-Z][\w.'’/-]+){0,2}){0,2}/g;
-   while((m=noSuffix.exec(c))!==null){if(!/^\d{4,}/.test(m[0])){add(m[0],area);found=true}}
-   var estate=/\b[A-Z][\w.'’/-]+(?:\s+[A-Z][\w.'’/-]+){0,3}\s+(?:Estate|Mews|Gardens|Park)\b(?:,\s*[A-Z][\w.'’/-]+(?:\s+[A-Z][\w.'’/-]+){0,2})?/g;
-   while((m=estate.exec(c))!==null){add(m[0],area);found=true}
-   if(!found&&/^(?:[A-Z][\w.'’/-]+\s+){1,5}(?:Estate|Mews|Gardens|Park)(?:,\s*[A-Z][\w.'’/-]+){0,2}$/i.test(c))add(c,area);
-  });
+  fromUrl(line);
+  var t=line.replace(/https?:\/\/\S+/g,' ').replace(/\*/g,' ').trim();
+  if(!t)return;
+  t=t.replace(/^\s*(?:[-•▶>]+\s*)?\d{1,2}[.)]\s*/,'').replace(/^~?\d{1,2}:\d{2}\s*[·|,-]?\s*/,'').replace(/^#?\d{4,}\s*[·|,-]?\s*/,'');
+  var street=/\b\d{1,5}[A-Z]?\s+(?:[A-Z0-9][\w.'’/-]*\s+){0,7}(?:Road|Rd|Street|St|Avenue|Ave|Drive|Dr|Close|Crescent|Lane|Way|Boulevard|Blvd|Mews|Terrace|Place|Parade|Circle|Court|Gardens|Highway|Hwy|Square|Path|Rise|Row|Walk)\b(?:,?\s+[A-Z][\w.'’/-]*(?:\s+[A-Z][\w.'’/-]*){0,3}){0,3}/ig,m;
+  while((m=street.exec(t))!==null)add(m[0]);
+  var numberFirst=/\b\d{1,5}[A-Z]?\s+[A-Z][\w.'’/-]+(?:\s+[A-Z][\w.'’/-]+){0,3}(?:,\s*[A-Z][\w.'’/-]+(?:\s+[A-Z][\w.'’/-]+){0,2}){0,3}/g;
+  while((m=numberFirst.exec(t))!==null){if(!/\b(?:AAA|A-grade|medium|small|stem|card|paid|order|run)\b/i.test(m[0]))add(m[0])}
+  var named=/\b[A-Z][\w.'’/-]+(?:\s+[A-Z][\w.'’/-]+){0,4}\s+(?:Estate|Mews|Gardens|Park|Complex|Village|Heights|Retirement Village)\b(?:,\s*[A-Z][\w.'’/-]+(?:\s+[A-Z][\w.'’/-]+){0,3})?/g;
+  while((m=named.exec(t))!==null)add(m[0]);
+  var label=t.match(/\b(?:address|deliver(?:y)? to|location)\s*:\s*([^;|]+)/i);
+  if(label)add(label[1]);
  });
- return out
+ return out;
 }
-function importDeliveryMessage(){var el=$('rawDelivery'),a=extractDeliveryAddresses(el?el.value:'');if(!a.length){toast('No delivery addresses found — check the pasted message');return}var k=key(new Date());day(k).drops=a.join('\n');save();toast(a.length+' delivery addresses extracted');render()}
-function today(){var d=new Date(),k=key(d),x=day(k),w=wk(0),rt=routes(x.drops),n=cnt(x.drops);
+async function importDeliveryMessage(){
+ var el=$('rawDelivery'),candidates=extractDeliveryCandidates(el?el.value:''),a=[];
+ if(!candidates.length){toast('No likely addresses found — check the pasted message');return}
+ toast('Checking '+candidates.length+' possible address'+(candidates.length===1?'':'es')+'…');
+ for(var i=0;i<candidates.length;i++){
+  var candidate=candidates[i],resolved='';
+  try{
+   var url='https://photon.komoot.io/api/?limit=4&lat=-33.93&lon=18.42&q='+encodeURIComponent(candidate);
+   var res=await fetch(url,{headers:{'Accept':'application/json'}});
+   if(res.ok){
+    var data=await res.json(),features=data&&data.features||[];
+    var best=features.find(function(f){var p=f.properties||{},country=String(p.country||'').toLowerCase();return (!country||country==='south africa')&&/cape town|western cape|milnerton|parow|bellville|durbanville|goodwood|claremont|gardens|vredehoek|newlands|bothasig|plattekloof|panorama/i.test([p.city,p.district,p.county,p.state,p.name].join(' '))});
+    if(best){var p=best.properties||{};resolved=[p.housenumber,p.street||p.name,p.suburb||p.district,p.city||'Cape Town',p.state,p.country||'South Africa'].filter(Boolean).join(', ')}
+   }
+  }catch(e){}
+  a.push(resolved||candidate);
+ }
+ var unique=[],seen={};a.forEach(function(v){var k=v.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();if(!seen[k]){seen[k]=1;unique.push(v)}});
+ var k=key(new Date());day(k).drops=unique.join('\n');save();
+ toast(unique.length+' address candidates added — please check the list before opening Maps');
+ render();
+}function today(){var d=new Date(),k=key(d),x=day(k),w=wk(0),rt=routes(x.drops),n=cnt(x.drops);
  var rb=rt.map(function(r,i){return '<a class="btn" target="_blank" rel="noopener" href="'+esc(r.u)+'">'+(rt.length>1?'Route part '+(i+1)+' · stops '+r.a+'–'+r.b:'Open route in Google Maps')+'</a>'}).join('');
  return hd('Today',d.toLocaleDateString('en-ZA',{weekday:'long',day:'numeric',month:'long'}))+prompts()+
  '<div class="sec">Malcolm · trips</div><div class="card">'+yn(k,x,'t9','9 PM trip')+yn(k,x,'t11','11 PM trip')+'</div>'+
