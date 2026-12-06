@@ -50,7 +50,7 @@ try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S)S={days:{},tx:[],s:{name:'',addr:'',email:'',phone:'',bank:'',billTo:'',billMail:'',billWa:'',trip:350,km:10}};
 S.s.depot=S.s.depot||'';S.s.aTo=S.s.aTo||'Adene’s Farm Flowers';S.s.aMail=S.s.aMail||'';S.s.aWa=S.s.aWa||'';S.s.billTo=S.s.billTo||'Malcolm';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-var tab='today',off=0,mt='in';
+var tab='today',off=0,mt='in',cl='m';
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function key(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -60,7 +60,7 @@ function day(k){return S.days[k]||(S.days[k]={t9:null,t11:null,km:0,drops:''})}
 function fd(d){return d.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'})}
 function wk(o){var t=0,km=0,dr=0,wd=weekDays(o);wd.forEach(function(d){var x=S.days[key(d)];if(x){t+=(x.t9===true)+(x.t11===true);km+=+x.km||0;dr+=cnt(x.drops)}});
  var a=key(wd[0]),b=key(wd[6]),inc=0,exp=0;S.tx.forEach(function(e){if(e.date>=a&&e.date<=b){e.type==='in'?inc+=e.amt:exp+=e.amt}});
- var tr=t*S.s.trip,ks=km*S.s.km;return{t:t,km:km,dr:dr,trips:trips=tr,kms:ks,inc:inc,exp:exp,inv:tr+ks,net:tr+ks+inc-exp}}
+ var tr=t*S.s.trip,ks=km*S.s.km;return{t:t,km:km,dr:dr,trips:tr,kms:ks,inc:inc,exp:exp,inv:tr+ks,net:tr+ks+inc-exp}}
 var trips;
 function setT(k,f,v){day(k)[f]=v;save();render()}
 function setKm(k,v){day(k).km=parseFloat(v)||0;save();rr()}
@@ -129,7 +129,8 @@ function invoice(){var wd=weekDays(off),w=wk(off),s=S.s,c=cinfo(),m=cl==='m';
  '<div class="card pad"><b style="font-size:17px">Top Notch Transport</b><div class="mut">'+esc(s.name)+'<br>'+esc(s.addr)+'<br>'+esc(s.email)+'</div><div class="mut" style="margin:12px 0">Bill to: <b style="color:var(--tx)">'+esc(c.to||c.n)+'</b></div><table>'+(m?'<tr><th>Day</th><th>Trips</th><th>Amount</th></tr>':'<tr><th>Day</th><th>Drops</th><th>Km</th><th>Amount</th></tr>')+rows+'</table>'+
  (m?'<div class="li"><span>Trips ('+w.t+' × '+R(s.trip)+')</span><span class="num">'+R(w.trips)+'</span></div>':'<div class="li"><span>'+w.dr+' drop-offs</span><span class="mut">included</span></div><div class="li"><span>Km ('+w.km+' × '+R(s.km)+')</span><span class="num">'+R(w.kms)+'</span></div>')+
  '<div class="li"><b>Total</b><b class="big" style="font-size:28px">'+R(m?w.trips:w.kms)+'</b></div>'+(s.bank?'<div class="mut" style="white-space:pre-line">'+esc(s.bank)+'</div>':'')+'</div>'+
- '<div class="sec">Send</div><div class="card pad"><div class="yn"><button class="ok" onclick="sendWa()">WhatsApp</button><button style="background:var(--bl);color:#fff" onclick="sendMail()">Email</button></div><div class="yn" style="margin-top:8px"><button onclick="shr()">Share</button><button onclick="cp()">Copy</button></div></div>'}
+ '<div class="sec">Send</div><div class="card pad"><div class="yn"><button class="ok" onclick="sendWa()">WhatsApp</button><button style="background:var(--bl);color:#fff" onclick="sendMail()">Email</button></div><div class="yn" style="margin-top:8px"><button onclick="pdfInv()">Save as PDF</button><button onclick="shr()">Share</button></div><div class="yn" style="margin-top:8px"><button onclick="cp()">Copy</button></div></div>'}
+function pdfInv(){var w=window.open('','_blank');if(!w){toast('Allow pop-ups to save the PDF');return}var body=esc(invText(off)).replace(/\n/g,'<br>');w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(inum(off))+'</title><style>body{font:16px Arial,sans-serif;color:#111;margin:32px;line-height:1.55}h1{font-size:22px;margin:0 0 18px} .invoice{white-space:normal}@media print{body{margin:18mm}}</style></head><body><h1>'+esc(inum(off))+'</h1><div class="invoice">'+body+'</div></body></html>');w.document.close();w.focus();setTimeout(function(){w.print()},350)}
 function sendWa(){location.href='https://wa.me/'+(cinfo().wa||'').replace(/\D/g,'')+'?text='+encodeURIComponent(invText(off))}
 function sendMail(){location.href='mailto:'+encodeURIComponent(cinfo().mail||'')+'?subject='+encodeURIComponent('Invoice '+inum(off))+'&body='+encodeURIComponent(invText(off))}
 function shr(){if(navigator.share)navigator.share({title:'TNT Invoice',text:invText(off)}).catch(function(){});else cp()}
