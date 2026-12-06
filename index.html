@@ -86,7 +86,7 @@ function extractDeliveryAddresses(raw){
   v=tidy(v).replace(/^[-•\d.)\s]+/,'').trim();
   if(!v||/^https?:/i.test(v)||/^\d{7,}$/.test(v))return;
   if(!/Cape Town/i.test(v))v+=', '+(area?area+', ':'')+'Cape Town';
-  var k=v.toLowerCase().replace(/[.,]/g,'').replace(/\s+/g,' ').trim();
+  var core=v.match(/^\d+[A-Z]?\s+[^,]+/);var k=(core?core[0]:v.split(',')[0]).toLowerCase().replace(/[.,]/g,'').replace(/\s+/g,' ').trim();
   if(!seen[k]){seen[k]=1;out.push(v)}
  }
  function decodeMap(line){
