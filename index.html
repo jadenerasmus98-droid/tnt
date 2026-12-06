@@ -78,83 +78,67 @@ function routes(s){var st=String(s||'').split('\n').map(function(l){return l.tri
  for(var i=0;i<st.length;i+=10){var ch=st.slice(i,i+10),d=ch[ch.length-1],w=ch.slice(0,-1);
   out.push({u:'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+e(d)+'&origin='+e(o)+(w.length?'&waypoints='+w.map(e).join('%7C'):''),a:i+1,b:i+ch.length});o=d}return out}
 function extractDeliveryCandidates(raw){
- var all=String(raw||'').split(/\r?\n/),out=[],seen={};
- // TNT deliveries are for Jaden only. Select the Jaden run and ignore every other driver's run.
- var runHead=/^\s*(?:RUN\s*\d+\s*[–—-].*|\d+\s*[.)]\s*RUN\b.*)$/i;
- var jadenHead=/\bJaden\b.*\bRun\s*\d+\b|\bRun\s*\d+\b.*\bJaden\b/i;
- var chosen=-1;
- for(var h=0;h<all.length;h++){if(jadenHead.test(all[h])){chosen=h;break}}
- if(chosen<0){for(var h2=0;h2<all.length;h2++){if(runHead.test(all[h2])&&/\bJaden\b/i.test(all[h2])){chosen=h2;break}}}
- var lines=[];
+ var all=String(raw||'').split(/\r?\n/),lines=[],out=[],seen={};
+ // Only use Jaden's assigned run. Driver headings may be formatted as "JADEN – RUN 3", "PETRUS – RUN 1", etc.
+ var heading=/^\s*\*?\s*(PETRUS|JADEN)\s*[–—-]\s*RUN\s*\d+\b/i,chosen=-1;
+ for(var i=0;i<all.length;i++){if(/^\s*\*?\s*JADEN\s*[–—-]\s*RUN\s*\d+\b/i.test(all[i])){chosen=i;break}}
  if(chosen>=0){
-  for(var z=chosen;z<all.length;z++){
-   if(z>chosen&&(runHead.test(all[z])||/^\s*(?:UPDATE|DOOR DELIVERIES)\b/i.test(all[z])))break;
-   lines.push(all[z]);
-  }
+  for(var j=chosen;j<all.length;j++){if(j>chosen&&heading.test(all[j]))break;lines.push(all[j])}
  }else{
-  // If the message is a single explicitly assigned Jaden run, accept it; never guess from another driver's name.
-  var hasDriver=all.some(function(l){return /\b(?:Petrus|Jaden)\b/i.test(l)});
+  var hasDriver=all.some(function(x){return /\b(?:PETRUS|JADEN)\s*[–—-]\s*RUN\s*\d+/i.test(x)});
   if(!hasDriver)lines=all;
  }
- function clean(v){
-  return String(v||'').replace(/\*/g,'').replace(/_/g,'').replace(/^\s*(?:[-•▶>]+\s*)?(?:\d{1,2}[.)]\s*)?(?:~?\d{1,2}:\d{2}\s*[·|,-]?\s*)?/,'').replace(/\s*\([^)]*\)/g,'').replace(/\s*[–—-]\s*(?:call\b|client\b|deliver\b|after\b|before\b|ordered\b|Nic[oó]l\b)[\s\S]*$/i,'').replace(/\.\s+(?:Gate|Client|Please|Call|Deliver|Ordered by)\b[\s\S]*$/i,'').replace(/[.\s]+$/,'').trim();
- }
  function add(v){
-  v=clean(v).replace(/^#?\d{4,}\s*[·|,-]?\s*/,'').trim();
-  if(!v||v.length<6||/^https?:/i.test(v)||/^\d{7,}$/.test(v))return;
+  v=String(v||'').replace(/\*/g,'').replace(/_/g,'').replace(/^\s*(?:[-•▶>]+\s*)?/,'').replace(/[.\s]+$/,'').trim();
+  if(!v||v.length<6||/^https?:/i.test(v))return;
   if(!/south africa|cape town|western cape/i.test(v))v+=', Cape Town, South Africa';
   var k=v.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   if(!seen[k]){seen[k]=1;out.push(v)}
  }
- function fromUrl(line){
+ function mapAddress(line){
   var re=/https?:\/\/[^\s]+/ig,m;
   while((m=re.exec(line))!==null){
    var u=m[0].replace(/[),.]+$/,'');
-   try{
-    var url=new URL(u),q=url.searchParams.get('query')||url.searchParams.get('q');
-    if(q)add(decodeURIComponent(q.replace(/\+/g,' ')));
-    else {var p=url.pathname.match(/\/maps\/(?:place|search)\/([^/]+)/i);if(p)add(decodeURIComponent(p[1].replace(/\+/g,' ')))}
+   try{var url=new URL(u),q=url.searchParams.get('query')||url.searchParams.get('q');
+    if(q)return decodeURIComponent(q.replace(/\+/g,' '));
+    var p=url.pathname.match(/\/maps\/(?:place|search)\/([^/]+)/i);if(p)return decodeURIComponent(p[1].replace(/\+/g,' '));
    }catch(e){}
   }
+  return '';
  }
- lines.forEach(function(line){
-  fromUrl(line);
-  var t=line.replace(/https?:\/\/\S+/g,' ').replace(/\*/g,' ').trim();
-  if(!t)return;
-  t=t.replace(/^\s*(?:[-•▶>]+\s*)?\d{1,2}[.)]\s*/,'').replace(/^~?\d{1,2}:\d{2}\s*[·|,-]?\s*/,'').replace(/^#?\d{4,}\s*[·|,-]?\s*/,'');
-  var street=/\b\d{1,5}[A-Z]?\s+(?:[A-Z0-9][\w.'’/-]*\s+){0,7}(?:Road|Rd|Street|St|Avenue|Ave|Drive|Dr|Close|Crescent|Lane|Way|Boulevard|Blvd|Mews|Terrace|Place|Parade|Circle|Court|Gardens|Highway|Hwy|Square|Path|Rise|Row|Walk)\b(?:,?\s+[A-Z][\w.'’/-]*(?:\s+[A-Z][\w.'’/-]*){0,3}){0,3}/ig,m;
-  while((m=street.exec(t))!==null)add(m[0]);
-  var numberFirst=/\b\d{1,5}[A-Z]?\s+[A-Z][\w.'’/-]+(?:\s+[A-Z][\w.'’/-]+){0,3}(?:,\s*[A-Z][\w.'’/-]+(?:\s+[A-Z][\w.'’/-]+){0,2}){0,3}/g;
-  while((m=numberFirst.exec(t))!==null){if(!/\b(?:AAA|A-grade|medium|small|stem|card|paid|order|run)\b/i.test(m[0]))add(m[0])}
-  var named=/\b[A-Z][\w.'’/-]+(?:\s+[A-Z][\w.'’/-]+){0,4}\s+(?:Estate|Mews|Gardens|Park|Complex|Village|Heights|Retirement Village)\b(?:,\s*[A-Z][\w.'’/-]+(?:\s+[A-Z][\w.'’/-]+){0,3})?/g;
-  while((m=named.exec(t))!==null)add(m[0]);
-  var label=t.match(/\b(?:address|deliver(?:y)? to|location)\s*:\s*([^;|]+)/i);
-  if(label)add(label[1]);
+ function addressLine(line){
+  var t=line.replace(/\*/g,'').trim();
+  t=t.replace(/^\s*\d+[.)]\s*/,'').replace(/^~?\d{1,2}:\d{2}\s*[·|,-]?\s*/,'').replace(/^#?\d{4,}\s*[·|,-]?\s*/,'');
+  if(/^(?:https?:|Note:|Card:|Shop:|Please\b|\(?ordered by\b|[A-Z][a-z]+\s+[A-Z][a-z]+\s+\+?\d)/i.test(t))return '';
+  if(/^Unit\s+\d+\s*,?\s*\d+\b/i.test(t)||/^\d+[A-Z]?\s+.+\b(?:Road|Rd|Street|St|Avenue|Ave|Drive|Dr|Close|Crescent|Lane|Way|Boulevard|Blvd|Mews|Terrace|Place|Parade|Circle|Court|Gardens|Highway|Hwy|Square|Path|Rise|Row|Walk)\b/i.test(t))return t;
+  if(/^\d+[A-Z]?\s+.+,\s*.+/.test(t)&&/\b(?:Estate|Complex|Village|Heights|Burgundy|Jardine)\b/i.test(t))return t;
+  return '';
+ }
+ // Work one numbered delivery stop at a time. A Google Maps query is the most reliable address source;
+ // use the printed address line only when that stop has no usable map link.
+ var blocks=[],cur=[];
+ lines.forEach(function(line){if(/^\s*\d+[.)]\s*/.test(line)&&cur.length){blocks.push(cur);cur=[]}cur.push(line)});
+ if(cur.length)blocks.push(cur);
+ blocks.forEach(function(block){
+  var found='';
+  for(var n=0;n<block.length;n++){found=mapAddress(block[n]);if(found)break}
+  if(found){add(found);return}
+  for(var n=0;n<block.length;n++){var candidate=addressLine(block[n]);if(candidate){add(candidate);return}}
  });
+ // Also support unnumbered messages and addresses embedded in prose.
+ if(!out.length){
+  lines.forEach(function(line){var found=mapAddress(line);if(found){add(found);return}var candidate=addressLine(line);if(candidate)add(candidate)});
+ }
  return out;
 }
-async function importDeliveryMessage(){
- var el=$('rawDelivery'),candidates=extractDeliveryCandidates(el?el.value:''),a=[];
- if(!candidates.length){toast('No Jaden run or delivery addresses found — check the pasted message');return}
- toast('Checking '+candidates.length+' possible address'+(candidates.length===1?'':'es')+'…');
- for(var i=0;i<candidates.length;i++){
-  var candidate=candidates[i],resolved='';
-  try{
-   var url='https://photon.komoot.io/api/?limit=4&lat=-33.93&lon=18.42&q='+encodeURIComponent(candidate);
-   var res=await fetch(url,{headers:{'Accept':'application/json'}});
-   if(res.ok){
-    var data=await res.json(),features=data&&data.features||[];
-    var best=features.find(function(f){var p=f.properties||{},country=String(p.country||'').toLowerCase();return (!country||country==='south africa')&&/cape town|western cape|milnerton|parow|bellville|durbanville|goodwood|claremont|gardens|vredehoek|newlands|bothasig|plattekloof|panorama/i.test([p.city,p.district,p.county,p.state,p.name].join(' '))});
-    if(best){var p=best.properties||{};resolved=[p.housenumber,p.street||p.name,p.suburb||p.district,p.city||'Cape Town',p.state,p.country||'South Africa'].filter(Boolean).join(', ')}
-   }
-  }catch(e){}
-  a.push(resolved||candidate);
- }
- var unique=[],seen={};a.forEach(function(v){var k=v.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();if(!seen[k]){seen[k]=1;unique.push(v)}});
- var k=key(new Date());day(k).drops=unique.join('\n');save();
- toast(unique.length+' address candidates added — please check the list before opening Maps');
+function importDeliveryMessage(){
+ var el=$('rawDelivery'),a=extractDeliveryCandidates(el?el.value:'');
+ if(!a.length){toast('No Jaden run addresses found — check that the message includes Jaden’s run');return}
+ var k=key(new Date());day(k).drops=a.join('\n');save();
+ toast(a.length+' Jaden delivery addresses extracted — check the list before opening Maps');
  render();
-}function today(){var d=new Date(),k=key(d),x=day(k),w=wk(0),rt=routes(x.drops),n=cnt(x.drops);
+}
+function today(){var d=new Date(),k=key(d),x=day(k),w=wk(0),rt=routes(x.drops),n=cnt(x.drops);
  var rb=rt.map(function(r,i){return '<a class="btn" target="_blank" rel="noopener" href="'+esc(r.u)+'">'+(rt.length>1?'Route part '+(i+1)+' · stops '+r.a+'–'+r.b:'Open route in Google Maps')+'</a>'}).join('');
  return hd('Today',d.toLocaleDateString('en-ZA',{weekday:'long',day:'numeric',month:'long'}))+prompts()+
  '<div class="sec">Malcolm · trips</div><div class="card">'+yn(k,x,'t9','9 PM trip')+yn(k,x,'t11','11 PM trip')+'</div>'+
