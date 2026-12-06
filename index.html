@@ -92,7 +92,7 @@ function extractDeliveryAddresses(raw){
   var head=t.match(/^\s*\d+\.\s*(.*)$/);
   if(head){
    var parts=head[1].split('·').map(function(x){return x.trim()});
-   area=parts.length>1?clean(parts[1]):area;
+   area=parts.length>1&&!/^#?\\d+$/.test(parts[1])&&!/^~?\\d{1,2}:\\d{2}/.test(parts[1])?clean(parts[1]):'';
    parts.slice(2).forEach(function(p){add(p,area)});
    return;
   }
